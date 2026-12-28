@@ -1,0 +1,1122 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Плиточник PRO v7.96 · Исправление зума</title>
+<style>
+body[data-stage="tile"] #geometryBar1,body[data-stage="tile"] #wallMode,body[data-stage="tile"] #doorMode,body[data-stage="tile"] #sharedMode,body[data-stage="tile"] #delete,body[data-stage="tile"] #guides,body[data-stage="tile"] #roomPanel,body[data-stage="tile"] #wallPanel,body[data-stage="tile"] #doorBar,body[data-stage="rooms"] #tilePanel{display:none!important}
+.workflow{display:flex;gap:8px;padding:10px;background:#e8eef5;border-bottom:1px solid #d5dee8}.workflow button{flex:1;font-weight:700;padding:11px 8px}.workflow .primary{background:#176fc1;color:#fff;border-color:#176fc1}.workflow .step{font-size:11px;color:#607184;text-align:center;padding:0 10px 8px;background:#e8eef5}
+body[data-stage="tile"] #hint{display:none}
+body[data-stage="tile"] #stepLabel{display:none}
+#tileRoomTabs{display:none;gap:6px;flex-wrap:wrap;padding:8px;background:#e8eef5;border-bottom:1px solid #d5dee8}
+body[data-stage="tile"] #tileRoomTabs{display:flex}
+#tileRoomTabs button{font-weight:700;padding:9px 12px}
+#tileRoomTabs button.active{background:#176fc1;color:#fff;border-color:#176fc1}
+*{box-sizing:border-box}body{margin:0;background:#f2f5f8;color:#182433;font:14px -apple-system,BlinkMacSystemFont,Arial,sans-serif}header{background:#172536;color:#fff;padding:12px 14px;font-weight:700;font-size:17px}.bar{display:flex;gap:6px;flex-wrap:wrap;padding:8px;background:#fff;border-bottom:1px solid #dce3ea}button{border:1px solid #c9d3dd;background:#f8fafc;border-radius:8px;padding:8px 10px;font-size:13px;color:#182433}button.active{background:#dcecff;border-color:#3983d8;color:#0758a8}#stage{height:50vh;min-height:290px;background:#fff;touch-action:none;overflow:hidden;position:relative}svg{width:100%;height:100%;display:block;touch-action:none;overscroll-behavior:contain}.status{background:#fff;padding:9px 12px;line-height:1.4;border-bottom:1px solid #e1e6eb}.panel{display:flex;gap:7px;flex-wrap:wrap;align-items:center;padding:9px;background:#f8fafc;border-bottom:1px solid #e1e6eb}.panel label{font-size:12px;color:#526273}.panel input{width:88px;padding:7px;border:1px solid #cbd4de;border-radius:7px;font-size:14px}.hint{padding:8px 12px;color:#687789;font-size:12px}
+
+/* v7.95: прокрутка всей страницы вместо вложенной прокрутки панели.
+   На iPhone вложенный scroll-контейнер панели конфликтовал с прокруткой
+   документа и мог отбрасывать пользователя вверх до нижних режимов. */
+@media (max-width: 700px){
+  body[data-stage="tile"] #stage{height:36dvh;min-height:245px;max-height:360px}
+  body[data-stage="tile"] #tilePanel{
+    height:auto;max-height:none;min-height:0;
+    display:block;overflow:visible;
+    -webkit-overflow-scrolling:auto;
+    touch-action:pan-y;position:relative;will-change:auto;
+  }
+  body[data-stage="tile"] #tilePanel > div:first-child{
+    position:static;z-index:auto;background:#eef5fb;padding:3px 0 5px
+  }
+}
+
+/* v7.80: исправлены координаты контуров при диагональной раскладке и ёлочке. */
+body[data-stage="cuts"] #geometryBar1,body[data-stage="cuts"] #geometryBar2,body[data-stage="cuts"] #roomPanel,body[data-stage="cuts"] #wallPanel,body[data-stage="cuts"] #doorBar,body[data-stage="cuts"] #tilePanel,body[data-stage="cuts"] #hint{display:none!important}
+body:not([data-stage="cuts"]) #cutsPanel{display:none!important}
+body[data-stage="cuts"] #stage{height:34vh;height:34dvh;min-height:210px;max-height:300px;touch-action:none;pointer-events:none}
+body[data-stage="cuts"] #plan{pointer-events:none;touch-action:none}
+body[data-stage="cuts"] #cutsStagePanel{display:block!important}
+body[data-stage="cuts"] #status{display:none}
+#cutsStagePanel{margin:8px;background:#fff;border:1px solid #d5e0eb;border-radius:10px;padding:10px}
+#cutsStagePanel .cutsNav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px}
+#cutsStagePanel .cutsNav button{min-width:82px;padding:10px 12px;font-weight:700}
+#cutsStagePanel .cutsMeta{font-size:13px;color:#536273;line-height:1.5;margin:7px 0}
+#cutsStagePanel .cutsShape{width:100%;height:220px;background:#f8fafc;border:1px solid #dce4ec;border-radius:8px;touch-action:none}
+#cutsStagePanel .cutsDimensions{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+#cutsStagePanel .cutsDimensions span{padding:8px 10px;background:#fff7e9;border:1px solid #f0d5a9;border-radius:7px;font-weight:700}
+</style></head><body>
+<header>Плиточник PRO · v7.96 «Стабильный зум»</header>
+<div class="workflow"><button id="backRooms" class="primary">1 · Помещения</button><button id="goTile">2 · Раскладка</button><button id="goCuts">3 · Подрезка</button></div><div class="workflow step" id="stepLabel">Этап 1 из 3 · Создай и подготовь помещения</div><div id="tileRoomTabs"></div>
+<div class="bar" id="geometryBar1">
+<button id="sel" class="active">Выбор</button><button id="rect">+ Прямоугольник</button><button id="poly">Многоугольник</button><button id="finish">Завершить контур</button><button id="addDoor">+ Дверь</button><button id="undo">Отменить</button><button id="reset">Сброс</button>
+</div>
+<div class="bar" id="geometryBar2">
+<button id="wallMode">Выбрать стену</button><button id="doorMode">Выбрать дверь</button><button id="sharedMode">Общая стена</button><button id="delete">Удалить выбранное</button><button id="zoomIn">Увеличить +</button><button id="zoomOut">Уменьшить −</button><button id="fit">Вписать план</button><button id="guides">Направляющие</button>
+</div>
+<div id="stage"><svg id="plan" viewBox="0 0 1000 680"></svg></div>
+<div id="cutsStagePanel" style="display:none"></div>
+<details id="cutsPanel" style="margin:8px;background:#fff;border:1px solid #d5e0eb;border-radius:10px;overflow:hidden">
+  <summary style="padding:12px;font-weight:700;font-size:14px;color:#24384b;cursor:pointer;background:#f4f8fc">Обрезки и размеры <span style="font-weight:400;color:#718096">· открыть список</span></summary>
+  <div id="tileInfo" style="padding:10px;font-size:12px;color:#526273;line-height:1.6">Выбери помещение и способ раскладки, чтобы увидеть размеры обрезков.</div>
+</details>
+<div class="panel" id="roomPanel">
+<label>Ширина комнаты, мм <input id="roomW" type="number" min="100"></label><label>Длина комнаты, мм <input id="roomH" type="number" min="100"></label><button id="applyRoom">Применить размер</button>
+</div>
+<div class="panel" id="wallPanel">
+<label>Длина стены, мм <input id="wallLen" type="number" min="1"></label><button id="applyWall">Применить</button>
+<label>Ширина двери, мм <input id="doorW" type="number" min="1"></label><button id="applyDoor">Применить</button>
+</div>
+<div class="bar" id="doorBar"><button id="doorSmaller">Дверь −</button><button id="doorLarger">Дверь +</button><button id="doorMoveStart">← 10 мм</button><button id="doorMoveEnd">10 мм →</button><button id="sharedMinus">Общая стена ◀</button><button id="sharedPlus">Общая стена ▶</button></div>
+<div class="panel" id="tilePanel" style="background:#eef5fb;display:block;align-items:stretch">
+  <div style="font-weight:700;width:100%;margin-bottom:2px">Раскладка плитки · v7.78</div>
+  <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;width:100%;padding-bottom:9px;border-bottom:1px solid #d5e0eb">
+    <label>Ширина плитки, мм <input id="tileW" type="number" min="50" value="1200" style="width:100%"></label>
+    <label>Длина плитки, мм <input id="tileH" type="number" min="50" value="600" style="width:100%"></label>
+    <label style="grid-column:1 / -1">Шов, мм <input id="tileJoint" type="number" min="0" value="2"></label>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%;padding-top:9px;align-items:stretch">
+    <section style="min-width:0;background:#fff;border:1px solid #d5e0eb;border-radius:9px;padding:9px;display:flex;flex-direction:column;gap:7px">
+      <div style="font-weight:700;text-align:center;font-size:14px">Прямая</div>
+      <button id="angle0" style="width:100%;white-space:normal;min-height:40px">Прямая · 0°</button>
+            <button id="tileOrientation" style="width:100%;white-space:normal">Ориентация: горизонтально</button>
+      <button id="centerTile0" style="width:100%">По центру</button>
+      <button id="clearTile0" style="width:100%">Убрать</button>
+    </section>
+    <section style="min-width:0;background:#fff;border:1px solid #d5e0eb;border-radius:9px;padding:9px;display:flex;flex-direction:column;gap:7px">
+      <div style="font-weight:700;text-align:center;font-size:14px">Диагональная</div>
+      <button id="angle45" class="active" style="width:100%;white-space:normal;min-height:40px">Диагональ · 45°</button>
+            <label style="font-size:12px">Угол, ° <input id="tileAngle" type="number" min="-360" max="360" step="0.5" value="45" style="width:100%"></label>
+      <button id="applyAngle" style="width:100%;white-space:normal">Применить угол</button>
+      <button id="centerTile45" style="width:100%">По центру</button>
+      <button id="clearTile45" style="width:100%">Убрать</button>
+    </section>
+    <section style="min-width:0;background:#fff;border:1px solid #d5e0eb;border-radius:9px;padding:9px;display:flex;flex-direction:column;gap:7px">
+      <div style="font-weight:700;text-align:center;font-size:14px">Смещение</div>
+      <button id="offset13Mode" style="width:100%;white-space:normal;min-height:40px">Смещение 1/3</button>
+      <button id="offset13Orientation" style="width:100%;white-space:normal">Ориентация: горизонтально</button>
+      <button id="centerTileOffset" style="width:100%">По центру</button>
+      <button id="clearTileOffset" style="width:100%">Убрать</button>
+    </section>
+    <section style="min-width:0;background:#fff;border:1px solid #d5e0eb;border-radius:9px;padding:9px;display:flex;flex-direction:column;gap:7px">
+      <div style="font-weight:700;text-align:center;font-size:14px">Ёлочка</div>
+      <button id="herringboneMode" style="width:100%;white-space:normal;min-height:40px">Классическая ёлочка</button>
+            <button id="herringboneRotate" disabled style="width:100%;white-space:normal">Поворот ёлочки: 0°</button>
+      <button id="centerTileHerringbone" style="width:100%">По центру</button>
+      <button id="clearTileHerringbone" style="width:100%">Убрать</button>
+    </section>
+  </div>
+</div>
+<div class="status" id="status">Выбери инструмент. Комнаты можно перемещать целиком, вершины многоугольника редактировать отдельно, стены и двери выбирать по отдельности.</div>
+<div class="hint" id="hint">Размеры в мм. Масштаб: щипок двумя пальцами или кнопки увеличения. Для новой вершины удерживай палец 0,4 секунды, затем двигай её до отпускания. Новая точка соединяется с последней. Когда появится белая первая вершина, коснись её, чтобы замкнуть контур. Существующие вершины перетаскиваются за синие точки. Резервная копия: v7.14. Направляющие включаются отдельной кнопкой.</div>
+<script>
+(()=>{
+const $=id=>document.getElementById(id),svg=$('plan'),status=$('status'),hint=$('hint');
+let rooms=[{id:1,name:'Комната 1',x:110,y:160,w:300,h:270,poly:null},{id:2,name:'Комната 2',x:410,y:160,w:280,h:270,poly:null}],doors=[],guidesOn=false,mode='select',selected={type:null,id:null},draft=[],drag=null,undoStack=[],nextRoom=3,nextDoor=1,tileLayout=null;
+let tilePattern='grid',tileEditRoomId=null,commonLayoutSnapshot=null;let appStage='rooms',selectedCutIndex=0,savedCutViewBox=null;document.body.dataset.stage=appStage;
+function renderTileRoomTabs(){
+ const host=$('tileRoomTabs');if(!host)return;
+ const buttons=[{id:null,label:'Общая раскладка'},...rooms.map(r=>({id:r.id,label:r.name}))];
+ host.innerHTML=buttons.map(b=>`<button type="button" data-tile-room="${b.id===null?'all':b.id}" class="${tileEditRoomId===b.id?'active':''}">${b.label}</button>`).join('');
+ host.querySelectorAll('button').forEach(btn=>btn.addEventListener('click',()=>{
+  const v=btn.dataset.tileRoom,nextRoomId=v==='all'?null:Number(v);
+  if(nextRoomId!==null){
+    // Save the complete shared layout once, before the first individual-room edit.
+    if(tileEditRoomId===null&&tileLayout&&!commonLayoutSnapshot){
+      commonLayoutSnapshot={
+        tileLayout:clone(tileLayout),tilePattern,tileAngle,tileOrientation,
+        tileW:$('tileW').value,tileH:$('tileH').value,tileJoint:$('tileJoint').value
+      };
+    }
+    tileEditRoomId=nextRoomId;
+    selected={type:'room',id:tileEditRoomId};
+    renderTileRoomTabs();updatePanel();render();
+    say(`Выбрана ${rooms.find(r=>r.id===tileEditRoomId)?.name||'комната'}: её раскладка редактируется отдельно. Общая раскладка сохранена.`);
+    return;
+  }
+  tileEditRoomId=null;
+  selected={type:null,id:null};
+  if(commonLayoutSnapshot){
+    // Restore the exact shared layout state, including phase, offsets, pattern and grout.
+    tileLayout=clone(commonLayoutSnapshot.tileLayout);
+    tilePattern=commonLayoutSnapshot.tilePattern;
+    tileAngle=commonLayoutSnapshot.tileAngle;
+    tileOrientation=commonLayoutSnapshot.tileOrientation;
+    $('tileW').value=commonLayoutSnapshot.tileW;
+    $('tileH').value=commonLayoutSnapshot.tileH;
+    $('tileJoint').value=commonLayoutSnapshot.tileJoint;
+    $('tileAngle').value=tileAngle;
+    updateTileModeButtons(tileAngle);
+    updateTileOrientationButton();
+    const hb=tileLayout?.pattern==='herringbone';
+    $('herringboneRotate').disabled=!hb;
+    $('herringboneRotate').textContent=`Поворот ёлочки: ${tileLayout?.herringboneRotation||0}°`;
+    $('herringboneRotate').classList.toggle('active',!!tileLayout?.herringboneRotation);
+    commonLayoutSnapshot=null;
+    renderTileRoomTabs();updatePanel();render();
+    say('Общая раскладка восстановлена в исходном положении: сетка, швы, рисунок и подрезки возвращены к сохранённому общему варианту.');
+    return;
+  }
+  renderTileRoomTabs();updatePanel();render();
+  say('Режим общей раскладки: перемещается единая сетка во всех связанных комнатах.');
+}));
+}
+function recalculateTileCuts(){if(!tileLayout)return;if(tileLayout.pattern==='herringbone')calculateHerringboneCuts();else if(tileLayout.pattern==='offset13')calculateOffset13Cuts();else calculateGridCuts();}
+function showStage(stage){
+ const previous=appStage;
+ if(previous!=='cuts'&&stage==='cuts'&&typeof vb==='function')savedCutViewBox=vb();
+ if(previous==='cuts'&&stage!=='cuts'&&savedCutViewBox&&typeof putVB==='function'){putVB(savedCutViewBox);savedCutViewBox=null;}
+ appStage=stage;document.body.dataset.stage=stage;
+ $('backRooms').classList.toggle('primary',stage==='rooms');$('goTile').classList.toggle('primary',stage==='tile');$('goCuts').classList.toggle('primary',stage==='cuts');
+ if(stage==='rooms'){
+  $('tileRoomTabs').style.display='none';$('stepLabel').textContent='Этап 1 из 3 · Создай и подготовь помещения';
+  say('Этап помещений: создай комнаты, настрой стены и двери.');
+ }else if(stage==='tile'){
+  $('tileRoomTabs').style.display='flex';renderTileRoomTabs();
+  if(mode!=='select')setMode('select');
+  $('stepLabel').textContent='Этап 2 из 3 · Настрой раскладку плитки';
+  if(selected.type!=='room'||!rooms.some(r=>r.id===selected.id)){let first=rooms.find(r=>!r.poly);if(first)selected={type:'room',id:first.id};}
+  say('Этап раскладки: настрой рисунок и положение общей сетки.');
+ }else{
+  $('tileRoomTabs').style.display='none';$('stepLabel').textContent='Этап 3 из 3 · Просмотр подрезок';
+  if(typeof putVB==='function'){
+   const bs=rooms.map(bounds);if(bs.length){const minX=Math.min(...bs.map(b=>b.x)),minY=Math.min(...bs.map(b=>b.y)),maxX=Math.max(...bs.map(b=>b.x+b.w)),maxY=Math.max(...bs.map(b=>b.y+b.h));const w=Math.max(1,maxX-minX),h=Math.max(1,maxY-minY),sc=Math.min(850/w,560/h),vw=1000/sc,vh=680/sc;putVB({x:minX-(vw-w)/2,y:minY-(vh-h)/2,w:vw,h:vh});}
+  }
+  say('Подрезка: схема зафиксирована. Переключай фрагменты кнопками внизу.');
+ }
+ render();updatePanel();$('cutsStagePanel').style.display=stage==='cuts'?'block':'none';if(stage==='cuts'){if(tileLayout&&typeof refreshTileLayout==='function')refreshTileLayout();selectedCutIndex=0;render();renderCutsStage();}
+}
+$('goTile').onclick=()=>showStage('tile');$('backRooms').onclick=()=>showStage('rooms');$('goCuts').onclick=()=>showStage('cuts');
+const MIN=75,SNAP=17,clone=x=>JSON.parse(JSON.stringify(x));
+function say(t){status.textContent=t}
+function save(){undoStack.push(JSON.stringify({rooms,doors,nextRoom,nextDoor}));if(undoStack.length>80)undoStack.shift()}
+function points(r){return r.poly||[{x:r.x,y:r.y},{x:r.x+r.w,y:r.y},{x:r.x+r.w,y:r.y+r.h},{x:r.x,y:r.y+r.h}]}
+function bounds(r){let p=points(r),xs=p.map(v=>v.x),ys=p.map(v=>v.y);return{x:Math.min(...xs),y:Math.min(...ys),w:Math.max(...xs)-Math.min(...xs),h:Math.max(...ys)-Math.min(...ys)}}
+function walls(){let a=[];rooms.forEach(r=>{let p=points(r);p.forEach((v,i)=>{let q=p[(i+1)%p.length],id=r.id+':'+i,L=Math.hypot(q.x-v.x,q.y-v.y);a.push({id,room:r.id,index:i,x1:v.x,y1:v.y,x2:q.x,y2:q.y,len:L,mx:(v.x+q.x)/2,my:(v.y+q.y)/2})})});return a}
+function sharedWalls(){let out=[];for(let i=0;i<rooms.length;i++)for(let j=i+1;j<rooms.length;j++){let A=rooms[i],B=rooms[j],pa=points(A),pb=points(B);for(let ai=0;ai<pa.length;ai++){let a=pa[ai],a2=pa[(ai+1)%pa.length],adx=a2.x-a.x,ady=a2.y-a.y,alen=Math.hypot(adx,ady);if(alen<1)continue;let ux=adx/alen,uy=ady/alen;for(let bi=0;bi<pb.length;bi++){let b=pb[bi],b2=pb[(bi+1)%pb.length],bdx=b2.x-b.x,bdy=b2.y-b.y,blen=Math.hypot(bdx,bdy);if(blen<1)continue;let cross=Math.abs(ux*bdy-uy*bdx),dist1=Math.abs((b.x-a.x)*uy-(b.y-a.y)*ux),dist2=Math.abs((b2.x-a.x)*uy-(b2.y-a.y)*ux);if(cross>0.025||dist1>2.5||dist2>2.5)continue;let t1=(b.x-a.x)*ux+(b.y-a.y)*uy,t2=(b2.x-a.x)*ux+(b2.y-a.y)*uy,lo=Math.max(0,Math.min(t1,t2)),hi=Math.min(alen,Math.max(t1,t2));if(hi-lo>25){out.push({a:A.id,b:B.id,x1:a.x+ux*lo,y1:a.y+uy*lo,x2:a.x+ux*hi,y2:a.y+uy*hi,vertical:Math.abs(uy)>Math.abs(ux),poly:!!(A.poly||B.poly)})}}}}return out}
+function setMode(m){mode=m;['sel','wallMode','doorMode','sharedMode','poly'].forEach(id=>$(id).classList.toggle('active',({sel:'select',wallMode:'wall',doorMode:'doorSelect',sharedMode:'shared',poly:'poly'})[id]===m));say(({select:'Выбор: касайся комнаты, вершины или двери. Для выбора стены включи отдельную кнопку «Выбрать стену».',wall:'Режим выбора стен: коснись линии или рядом с ней. Область выбора расширена.',doorSelect:'Режим выбора дверей: нажми на конкретную дверь.',shared:'Перетаскивай оранжевую общую стену поперёк её направления.',poly:'Новые точки всегда соединяются с последней вершиной. Чтобы замкнуть контур, коснись первой (белой) вершины.'})[m]||'')}
+function updatePanel(){if(selected.type==='room'){let r=rooms.find(x=>x.id===selected.id);if(r){let b=bounds(r);$('roomW').value=Math.round(b.w*10);$('roomH').value=Math.round(b.h*10)}}else{$('roomW').value='';$('roomH').value=''}if(selected.type==='wall'){let w=walls().find(x=>x.id===selected.id);$('wallLen').value=w?Math.round(w.len*10):''}else $('wallLen').value='';if(selected.type==='door'){let d=doors.find(x=>x.id===selected.id);$('doorW').value=d?d.width:''}else $('doorW').value=''}
+function render(){let s='<defs><pattern id="grid" width="30" height="30" patternUnits="userSpaceOnUse"><path d="M30 0H0V30" fill="none" stroke="#e7edf2" stroke-width="1"/></pattern></defs><rect width="1000" height="680" fill="url(#grid)"/>';
+if(guidesOn){walls().forEach(w=>{let dx=w.x2-w.x1,dy=w.y2-w.y1,L=Math.max(1,w.len),ext=900,ux=dx/L,uy=dy/L;s+=`<line x1="${w.x1-ux*ext}" y1="${w.y1-uy*ext}" x2="${w.x2+ux*ext}" y2="${w.y2+uy*ext}" stroke="#8a63c7" stroke-width="2" stroke-dasharray="10 9" opacity=".8" pointer-events="none"/>`})}
+rooms.forEach(r=>{let p=points(r),b=bounds(r),sel=selected.type==='room'&&selected.id===r.id,focus=appStage==='tile'&&tileEditRoomId!==null&&tileEditRoomId===r.id;s+=`<polygon data-room="${r.id}" points="${p.map(v=>v.x+','+v.y).join(' ')}" fill="${focus?'#fff0c2':sel?'#dcecff':'#f5f8fb'}" stroke="${focus?'#e28a00':sel?'#2677c9':'#526273'}" stroke-width="${focus?'9':sel?'5':'5'}" stroke-dasharray="${focus?'14 7':'none'}"/>`;s+=`<text x="${b.x+b.w/2}" y="${b.y+b.h/2}" text-anchor="middle" font-size="21" font-weight="600" fill="#334455" pointer-events="none">${r.name}</text><text x="${b.x+b.w/2}" y="${b.y+b.h/2+21}" text-anchor="middle" font-size="15" font-weight="600" fill="#637487" pointer-events="none">${Math.round(b.w*10)} × ${Math.round(b.h*10)} мм</text>`;if(r.poly)p.forEach((v,i)=>{let active=selected.type==='vertex'&&selected.id===r.id+':'+i;s+=`<circle data-vertex="${r.id}:${i}" cx="${v.x}" cy="${v.y}" r="38" fill="transparent" stroke="none" pointer-events="all"/><circle cx="${v.x}" cy="${v.y}" r="10" fill="${active?'#e06d25':'#2677c9'}" stroke="white" stroke-width="2" pointer-events="none"/>`})});
+// Continuous tile grid: one global phase is clipped independently to every connected room.
+if(tileLayout){
+  tileLayout.roomIds.forEach(rid=>{
+    const r=rooms.find(x=>x.id===rid);if(!r)return;
+    const clipId='tileClip'+rid,poly=points(r);
+    s+=`<defs><clipPath id="${clipId}"><polygon points="${poly.map(v=>v.x+','+v.y).join(' ')}"/></clipPath></defs>`;
+    const hbRotation=tileLayout.pattern==='herringbone'?45+(tileLayout.herringboneRotation||0):0;
+    const hbCenterX=tileLayout.originX+(tileLayout.herringboneW||0)/20;
+    const hbCenterY=tileLayout.originY+(tileLayout.herringboneH||0)/20;
+    const drawRotation=tileLayout.pattern==='herringbone'?`translate(${tileLayout.screenOffsetX||0} ${tileLayout.screenOffsetY||0}) rotate(${hbRotation} ${hbCenterX} ${hbCenterY})`:`rotate(${tileLayout.angle||0})`;
+    const roomShift=(tileLayout.roomOffsets||{})[rid]||{x:0,y:0};
+    s+=`<g clip-path="url(#${clipId})" pointer-events="none"><g transform="translate(${roomShift.x||0} ${roomShift.y||0})"><g transform="${drawRotation}">`;
+    tileLayout.tiles.forEach(t=>{
+      const x=tileLayout.originX+t.x/10,y=tileLayout.originY+t.y/10,w=t.w/10,h=t.h/10;
+      const narrow=tileLayout.pattern!=='herringbone'&&((t.w<tileLayout.tw-0.5&&t.w<180)||(t.h<tileLayout.th-0.5&&t.h<180));
+      const cut=tileLayout.pattern!=='herringbone'&&(t.w<tileLayout.tw-0.5||t.h<tileLayout.th-0.5);
+      const stroke=narrow?'#d04435':cut?'#d18a25':'#168b69',fill=narrow?'#e65b4b':cut?'#e8b34b':'#55b99a';
+      s+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}" fill-opacity="${narrow?'.28':'.12'}" stroke="${stroke}" stroke-width="${narrow?2.5:1.5}"/>`;
+      if(cut&&t.w>34&&t.h>28)s+=`<text x="${x+w/2}" y="${y+h/2}" text-anchor="middle" dominant-baseline="middle" font-size="10" font-weight="700" fill="${narrow?'#a3261c':'#8a5a12'}" stroke="white" stroke-width="2.5" paint-order="stroke">${Math.round(t.w)}×${Math.round(t.h)}</text>`;
+    });
+    s+='</g></g>';
+    // Keep cut highlights inside the same fixed room clip as the tile field.
+    // They follow the screen-axis drag, but can never paint beyond the room.
+    if(tileLayout.pattern==='herringbone'||tileLayout.pattern==='offset13'||tileLayout.pattern==='grid'){
+      (tileLayout.cutPieces||[]).filter(v=>v.roomId===rid).forEach(v=>{
+        if(!v.polygon||v.polygon.length<3)return;
+        const pts=v.polygon.map(p=>`${p.x},${p.y}`).join(' ');
+        s+=`<polygon points="${pts}" fill="#e8a23b" fill-opacity=".32" stroke="#c77a16" stroke-width="1.7"/>`;
+        if(v.width>=100&&v.height>=70){
+          const cx=v.polygon.reduce((a,p)=>a+p.x,0)/v.polygon.length;
+          const cy=v.polygon.reduce((a,p)=>a+p.y,0)/v.polygon.length;
+          s+=`<text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="middle" font-size="9" font-weight="700" fill="#8a4e08" stroke="white" stroke-width="2.5" paint-order="stroke">${Math.round(v.width)}×${Math.round(v.height)}</text>`;
+        }
+      });
+    }
+    if(appStage==='cuts'){
+      const chosen=(tileLayout?.cutPieces||[])[selectedCutIndex];
+      if(chosen&&chosen.roomId===rid&&chosen.polygon&&chosen.polygon.length>=3){
+        const cp=chosen.polygon.map(p=>`${p.x},${p.y}`).join(' ');
+        s+=`<polygon points="${cp}" fill="#ff9d24" fill-opacity=".68" stroke="#b94d08" stroke-width="5" stroke-linejoin="round" pointer-events="none"/>`;
+      }
+    }
+    s+='</g>';
+  });
+}
+walls().forEach(w=>{let on=selected.type==='wall'&&selected.id===w.id;s+=`<line data-wall="${w.id}" x1="${w.x1}" y1="${w.y1}" x2="${w.x2}" y2="${w.y2}" stroke="transparent" stroke-width="34" stroke-linecap="round" pointer-events="${mode==='wall'?'stroke':'none'}"/>`;s+=`<line x1="${w.x1}" y1="${w.y1}" x2="${w.x2}" y2="${w.y2}" stroke="${on?'#1476d4':'#6d7d8c'}" stroke-width="${on?9:4}" stroke-linecap="round" pointer-events="none"/>`;let room=rooms.find(r=>r.id===w.room),tx=w.mx,ty=w.my-8;if(room?.poly){let dx=w.x2-w.x1,dy=w.y2-w.y1,L=Math.max(1,w.len),px=-dy/L,py=dx/L,b=bounds(room),cx=b.x+b.w/2,cy=b.y+b.h/2;if((w.mx-cx)*px+(w.my-cy)*py<0){px=-px;py=-py}tx=w.mx+px*20;ty=w.my+py*20}s+=`<text x="${tx}" y="${ty}" font-size="14" font-weight="600" text-anchor="middle" dominant-baseline="middle" fill="#536273" stroke="white" stroke-width="4" paint-order="stroke" pointer-events="none">${Math.round(w.len*10)} мм</text>`});
+sharedWalls().forEach((w,i)=>s+=`<line data-shared="${i}" x1="${w.x1}" y1="${w.y1}" x2="${w.x2}" y2="${w.y2}" stroke="#e28a25" stroke-width="${w.poly?9:14}" stroke-linecap="round"/>`);
+doors.forEach(d=>{let w=walls().find(x=>x.id===d.wallId);if(!w)return;let dx=w.x2-w.x1,dy=w.y2-w.y1,t=d.position,L=w.len,half=Math.min(.48,d.width/20/L),t1=Math.max(0,t-half),t2=Math.min(1,t+half),x1=w.x1+dx*t1,y1=w.y1+dy*t1,x2=w.x1+dx*t2,y2=w.y1+dy*t2;s+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="white" stroke-width="17"/><line data-door="${d.id}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${selected.type==='door'&&selected.id===d.id?'#d34d37':'#2677c9'}" stroke-width="6" stroke-linecap="round"/>`;s+=`<text x="${(x1+x2)/2+8}" y="${(y1+y2)/2-8}" font-size="13" font-weight="600" fill="#2677c9" pointer-events="none">D${d.id}</text>`;
+// Размеры участков стены от краёв стены до краёв дверного проёма.
+const leftMm=Math.max(0,(t1*L)*10),rightMm=Math.max(0,((1-t2)*L)*10),nx=-dy/L,ny=dx/L;
+const leftX=w.x1+dx*t1*.5+nx*25,leftY=w.y1+dy*t1*.5+ny*25;
+const rightX=x2+dx*(1-t2)*.5+nx*25,rightY=y2+dy*(1-t2)*.5+ny*25;
+const dimStyle='font-size="15" font-weight="700" text-anchor="middle" dominant-baseline="middle" fill="#087b55" stroke="white" stroke-width="5" paint-order="stroke" pointer-events="none"';
+s+=`<text x="${leftX}" y="${leftY}" ${dimStyle}>${Math.round(leftMm)} мм</text><text x="${rightX}" y="${rightY}" ${dimStyle}>${Math.round(rightMm)} мм</text>`;
+});
+// Draft polygon: draw every fixed segment and its live length in millimetres.
+const draftDim=(a,b,color='#087b55',along=0.5,offset=19)=>{let dx=b.x-a.x,dy=b.y-a.y,L=Math.hypot(dx,dy);if(L<0.5)return '';let mx=a.x+dx*along,my=a.y+dy*along,px=-dy/L,py=dx/L;const cx=draft.reduce((v,q)=>v+q.x,0)/draft.length,cy=draft.reduce((v,q)=>v+q.y,0)/draft.length;if((mx-cx)*px+(my-cy)*py<0){px=-px;py=-py}let tx=mx+px*offset,ty=my+py*offset;return `<text x="${tx}" y="${ty}" text-anchor="middle" dominant-baseline="middle" font-size="16" font-weight="700" fill="${color}" stroke="white" stroke-width="5" paint-order="stroke" pointer-events="none">${Math.round(L*10)} мм</text>`};
+const liveVertex=!!(polyPending?.activated&&drag?.type==='draftVertex');
+draft.forEach((p,i)=>{s+=`<circle cx="${p.x}" cy="${p.y}" r="${i===0&&draft.length>=3?11:7}" fill="${i===0&&draft.length>=3?'#fff':'#159b6b'}" stroke="${i===0&&draft.length>=3?'#e28a25':'none'}" stroke-width="4"/>`;if(i){let a=draft[i-1];s+=`<line x1="${a.x}" y1="${a.y}" x2="${p.x}" y2="${p.y}" stroke="#159b6b" stroke-width="3"/>`;if(!(liveVertex&&i===draft.length-1))s+=draftDim(a,p)}});if(mode==='poly'&&draft.length&&polyCursor){let a=liveVertex&&draft.length>1?draft[draft.length-2]:draft[draft.length-1],b=polyCursor;if(Math.hypot(b.x-a.x,b.y-a.y)>1){s+=`<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#e28a25" stroke-width="3" stroke-dasharray="9 7" pointer-events="none"/>`;s+=draftDim(a,b,'#c56b16',0.12,32)}s+=`<circle cx="${b.x}" cy="${b.y}" r="5" fill="#e28a25" pointer-events="none"/>`};svg.innerHTML=s;updatePanel();if(appStage==='tile')renderTileRoomTabs()}
+function point(e){let p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(svg.getScreenCTM().inverse())}
+let pointers=new Map(),pinch=null,polyPending=null,polyHoldTimer=null,polyCursor=null;function vb(){let a=svg.getAttribute('viewBox').split(/[ ,]+/).map(Number);return{x:a[0],y:a[1],w:a[2],h:a[3]}}function putVB(v){svg.setAttribute('viewBox',`${v.x} ${v.y} ${v.w} ${v.h}`)}function zoomAt(f,cx,cy){let v=vb(),nw=Math.max(180,Math.min(2400,v.w*f)),nh=nw*680/1000,ratio=nw/v.w;
+if(cx==null||cy==null){cx=v.x+v.w/2;cy=v.y+v.h/2}
+putVB({x:cx-(cx-v.x)*ratio,y:cy-(cy-v.y)*ratio,w:nw,h:nh})}
+function nearestWall(p){let best=null,dist=Infinity;walls().forEach(w=>{let dx=w.x2-w.x1,dy=w.y2-w.y1,t=Math.max(0,Math.min(1,((p.x-w.x1)*dx+(p.y-w.y1)*dy)/(w.len*w.len))),d=Math.hypot(p.x-w.x1-t*dx,p.y-w.y1-t*dy);if(d<dist){dist=d;best=w}});return dist<34?best:null}
+function snapRoom(id){let r=rooms.find(x=>x.id===id);if(!r||r.poly)return;for(let o of rooms){if(o.id===id||o.poly)continue;let oy=Math.min(r.y+r.h,o.y+o.h)-Math.max(r.y,o.y);if(oy>30){if(Math.abs(r.x+r.w-o.x)<SNAP)r.x=o.x-r.w;if(Math.abs(r.x-o.x-o.w)<SNAP)r.x=o.x+o.w}let ox=Math.min(r.x+r.w,o.x+o.w)-Math.max(r.x,o.x);if(ox>30){if(Math.abs(r.y+r.h-o.y)<SNAP)r.y=o.y-r.h;if(Math.abs(r.y-o.y-o.h)<SNAP)r.y=o.y+o.h}}}
+// Примагничивание стороны многоугольника к ближайшей стороне прямоугольной комнаты.
+function snapPolyRoom(id){
+  const r=rooms.find(x=>x.id===id);if(!r?.poly)return false;
+  let best=null,bestDist=SNAP;
+  for(const other of rooms){
+    if(other.id===id||other.poly)continue;
+    const op=points(other),pp=r.poly;
+    for(let i=0;i<pp.length;i++){
+      const a=pp[i],b=pp[(i+1)%pp.length],dx=b.x-a.x,dy=b.y-a.y,L=Math.hypot(dx,dy);
+      if(L<25)continue;
+      const ux=dx/L,uy=dy/L;
+      for(let j=0;j<op.length;j++){
+        const c=op[j],d=op[(j+1)%op.length],ex=d.x-c.x,ey=d.y-c.y,EL=Math.hypot(ex,ey);
+        if(EL<25)continue;
+        const cross=ux*(ey/EL)-uy*(ex/EL);
+        if(Math.abs(cross)>0.035)continue;
+        const t1=(c.x-a.x)*ux+(c.y-a.y)*uy,t2=(d.x-a.x)*ux+(d.y-a.y)*uy;
+        const overlap=Math.min(L,Math.max(t1,t2))-Math.max(0,Math.min(t1,t2));
+        if(overlap<25)continue;
+        const signed=(c.x-a.x)*(-uy)+(c.y-a.y)*ux,dist=Math.abs(signed);
+        if(dist<bestDist){bestDist=dist;const vx=ex/EL,vy=ey/EL,dot=ux*vx+uy*vy,cross=ux*vy-uy*vx;/* Выбираем направление стены с минимальным углом к стороне полигона: не допускаем разворот на 180°. */const angle=Math.atan2(dot<0?-cross:cross,Math.abs(dot));best={i,c,d,angle}}
+      }
+    }
+  }
+  if(!best)return false;
+  // Rigidly rotate the whole polygon around the selected edge midpoint.
+  // This aligns the selected side exactly with the rectangle wall without changing any side length.
+  const a=r.poly[best.i],b=r.poly[(best.i+1)%r.poly.length];
+  const mx=(a.x+b.x)/2,my=(a.y+b.y)/2,co=Math.cos(best.angle),si=Math.sin(best.angle);
+  r.poly.forEach(v=>{
+    const x=v.x-mx,y=v.y-my;
+    v.x=mx+x*co-y*si;v.y=my+x*si+y*co;
+  });
+  const aa=r.poly[best.i],normalX=-(r.poly[(best.i+1)%r.poly.length].y-aa.y)/Math.hypot(r.poly[(best.i+1)%r.poly.length].x-aa.x,r.poly[(best.i+1)%r.poly.length].y-aa.y);
+  const normalY=(r.poly[(best.i+1)%r.poly.length].x-aa.x)/Math.hypot(r.poly[(best.i+1)%r.poly.length].x-aa.x,r.poly[(best.i+1)%r.poly.length].y-aa.y);
+  const shift=(best.c.x-aa.x)*normalX+(best.c.y-aa.y)*normalY;
+  r.poly.forEach(v=>{v.x+=normalX*shift;v.y+=normalY*shift});
+  return true;
+}
+function moveShared(w,d){let a=rooms.find(r=>r.id===w.a),b=rooms.find(r=>r.id===w.b);if(!a||!b)return 0;let v;if(w.vertical){if(Math.abs(a.x+a.w-w.x)<3){v=Math.max(MIN-a.w,Math.min(b.w-MIN,d));a.w+=v;b.x+=v;b.w-=v}else{v=Math.max(MIN-b.w,Math.min(a.w-MIN,d));b.w+=v;a.x+=v;a.w-=v}}else if(Math.abs(a.y+a.h-w.y)<3){v=Math.max(MIN-a.h,Math.min(b.h-MIN,d));a.h+=v;b.y+=v;b.h-=v}else{v=Math.max(MIN-b.h,Math.min(a.h-MIN,d));b.h+=v;a.y+=v;a.h-=v}return v}
+// Orthogonal drawing: each new side is locked to the dominant axis from the previous vertex.
+function orthogonalPoint(p,arr){if(!arr.length)return p;const a=arr[arr.length-1];if(arr.length===1){const dx=p.x-a.x,dy=p.y-a.y;return Math.abs(dx)>=Math.abs(dy)?{x:p.x,y:a.y}:{x:a.x,y:p.y}}const prev=arr[arr.length-2],lastHorizontal=Math.abs(a.x-prev.x)>=Math.abs(a.y-prev.y);return lastHorizontal?{x:a.x,y:p.y}:{x:p.x,y:a.y}}
+function finishPolygon(){if(draft.length<3)return say('Для многоугольника нужно минимум три точки.');
+  // Close with an automatically inserted right-angle corner when the last point is diagonal to the first.
+  const poly=draft.map(p=>({x:p.x,y:p.y})),first=poly[0],last=poly[poly.length-1];
+  if(Math.abs(first.x-last.x)>0.5&&Math.abs(first.y-last.y)>0.5){
+    const firstEdge=poly[1],prev=poly[poly.length-2];
+    const firstHorizontal=Math.abs(firstEdge.x-first.x)>=Math.abs(firstEdge.y-first.y);
+    const lastHorizontal=Math.abs(last.x-prev.x)>=Math.abs(last.y-prev.y);
+    const departHorizontal=!lastHorizontal,arriveHorizontal=!firstHorizontal;
+    if(departHorizontal===arriveHorizontal){
+      if(departHorizontal){const mid=(last.x+first.x)/2;poly.push({x:mid,y:last.y},{x:mid,y:first.y})}
+      else{const mid=(last.y+first.y)/2;poly.push({x:last.x,y:mid},{x:first.x,y:mid})}
+    }else poly.push(departHorizontal?{x:first.x,y:last.y}:{x:last.x,y:first.y});
+  }
+  save();let id=nextRoom++;rooms.push({id,name:'Комната '+id,x:0,y:0,w:0,h:0,poly});draft=[];selected={type:'room',id};setMode('select');render();say('Многоугольник создан. Стороны автоматически выровнены по горизонтали и вертикали.')}
+function save(){undoStack.push(JSON.stringify({rooms,doors,nextRoom,nextDoor}));if(undoStack.length>80)undoStack.shift()}
+function addRect(){save();let id=nextRoom++;rooms.push({id,name:'Комната '+id,x:140+(id%4)*24,y:110+(id%3)*26,w:280,h:220,poly:null});selected={type:'room',id};setMode('select');render()}
+function addDoorAt(p){let w=nearestWall(p);if(!w)return say('Коснись ближе к стене, чтобы поставить дверь.');const dx=w.x2-w.x1,dy=w.y2-w.y1,L2=w.len*w.len;if(L2<1)return say('Эта стена слишком короткая для установки двери.');const projected=((p.x-w.x1)*dx+(p.y-w.y1)*dy)/L2;const width=800,half=Math.min(.48,width/20/w.len),position=Math.max(half,Math.min(1-half,projected));save();let id=nextDoor++;doors.push({id,wallId:w.id,width,position});selected={type:'door',id};render();say('Дверь №'+id+' установлена в выбранном месте стены.')}
+function snapToGuide(p){
+  if(!guidesOn)return p;
+  const scale=vb().w/Math.max(1,svg.getBoundingClientRect().width),limit=16*scale;
+  let best=null,dist=Infinity;
+  walls().forEach(w=>{
+    const dx=w.x2-w.x1,dy=w.y2-w.y1,L2=dx*dx+dy*dy;
+    if(L2<1)return;
+    const t=((p.x-w.x1)*dx+(p.y-w.y1)*dy)/L2;
+    const q={x:w.x1+t*dx,y:w.y1+t*dy},d=Math.hypot(p.x-q.x,p.y-q.y);
+    if(d<dist){dist=d;best=q}
+  });
+  return best&&dist<=limit?best:p;
+}
+function addDraftVertex(p){
+  draft.push({x:p.x,y:p.y});
+  render();
+}
+function clearPolyHold(){
+  if(polyHoldTimer){clearTimeout(polyHoldTimer);polyHoldTimer=null}
+  polyPending=null;
+}
+svg.addEventListener('pointerdown',e=>{
+  // Capture every pointer so iOS does not silently drop the second finger.
+  try{svg.setPointerCapture(e.pointerId)}catch(_){}
+  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  // The cuts stage is a read-only overview: room outlines and polygon vertices
+  // must never enter the room-editing or drag handlers while this stage is active.
+  if(appStage==='cuts'){
+    e.preventDefault();
+    return;
+  }
+  if(pointers.size===2){
+    clearPolyHold();
+    let a=[...pointers.values()],mid={x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2},
+        v=vb(),screenPoint=svg.createSVGPoint();
+    // Convert the pinch centre through the real SVG transform. Using the full
+    // element rectangle ignores preserveAspectRatio letterboxing on iPhone and
+    // can make the drawing drift or jump while zooming.
+    screenPoint.x=mid.x;screenPoint.y=mid.y;
+    let local=screenPoint.matrixTransform(svg.getScreenCTM().inverse());
+    pinch={dist:Math.max(1,Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)),view:{...v},
+      anchor:{x:local.x,y:local.y}};
+    drag=null;
+    return;
+  }
+  let p=point(e),v=e.target.closest('[data-vertex]'),d=e.target.closest('[data-door]'),
+      sh=e.target.closest('[data-shared]'),wl=e.target.closest('[data-wall]'),rm=e.target.closest('[data-room]');
+
+  if(appStage==='tile'){
+    // Inside a room: move the shared tile grid. Outside all rooms: pan the whole plan.
+    if(rm){
+      const id=+rm.dataset.room;
+      if(tileEditRoomId!==null&&id!==tileEditRoomId){say(`Сейчас выбрана ${rooms.find(r=>r.id===tileEditRoomId)?.name||'другая комната'}. Переключи комнату кнопкой сверху.`);return;}
+      selected={type:'room',id};updatePanel();
+      if(tileLayout){
+        e.preventDefault();
+        if(tileEditRoomId!==null){
+          const off=(tileLayout.roomOffsets||{})[id]||{x:0,y:0};
+          drag={type:'tileShiftRoom',roomId:id,last:p,baseX:off.x||0,baseY:off.y||0};
+          say(`Перемещается раскладка только в ${rooms.find(r=>r.id===id)?.name||'комнате'}.`);
+        }else{
+          drag={type:'tileShift',last:p,baseX:tileLayout.offsetX||0,baseY:tileLayout.offsetY||0,baseScreenX:tileLayout.screenOffsetX||0,baseScreenY:tileLayout.screenOffsetY||0};
+          say('Перемещается общая раскладка во всех связанных комнатах.');
+        }
+      }else{
+        say('Комната выбрана. Сначала выбери режим раскладки.');
+      }
+    }else{
+      e.preventDefault();
+      drag={type:'pan',last:{x:e.clientX,y:e.clientY}};
+      say('Перемещаются все помещения вместе с раскладкой.');
+    }
+    render();return;
+  }
+
+  // Existing polygon vertices remain draggable in polygon mode and in selection mode.
+  if(v){
+    e.preventDefault();e.stopPropagation();
+    let [rid,idx]=v.dataset.vertex.split(':').map(Number);
+    selected={type:'vertex',id:rid+':'+idx};save();
+    drag={type:'vertex',rid,idx};render();return;
+  }
+
+  // Polygon creation uses a deliberate long-press. The point appears only after
+  // the hold threshold; the finger can then move it before lifting.
+  if(mode==='poly'){
+    // Explicitly close the contour only when the user taps the highlighted first vertex.
+    // All ordinary new vertices are appended to the last vertex, never auto-routed.
+    if(draft.length>=3){
+      const first=draft[0],scale=vb().w/Math.max(1,svg.getBoundingClientRect().width);
+      if(Math.hypot(p.x-first.x,p.y-first.y)<=27*scale){
+        finishPolygon();
+        return;
+      }
+    }
+    polyCursor=p;render();
+    polyPending={pointerId:e.pointerId,start:{x:e.clientX,y:e.clientY},current:p,activated:false};
+    polyHoldTimer=setTimeout(()=>{
+      if(!polyPending||polyPending.pointerId!==e.pointerId)return;
+      polyPending.activated=true;
+      save();
+      draft.push(orthogonalPoint(polyPending.current,draft));
+      drag={type:'draftVertex',idx:draft.length-1};
+      render();
+      say('Вершина добавлена. Не отпуская палец, перемести её в нужное место.');
+    },380);
+    return;
+  }
+  if(mode==='doorAdd'){addDoorAt(p);return}
+  if(d){
+    let id=+d.dataset.door;selected={type:'door',id};save();
+    drag={type:'door',id};render();return;
+  }
+  if(sh&&mode==='shared'){
+    let w=sharedWalls()[+sh.dataset.shared];
+    if(w?.poly){say('Общая граница многоугольника распознана. Для изменения её положения передвигай вершины.');return}
+    save();drag={type:'shared',w:clone(w),last:p};return;
+  }
+  if(wl && mode==='wall'){
+    let id=wl.dataset.wall,w=walls().find(x=>x.id===id);
+    if(!w)return;
+    selected={type:'wall',id};save();
+    drag={type:'wall',rid:w.room,index:w.index,last:p};
+    render();say('Выбрана стена '+id+'. Перетаскивай её прямо по сетке.');return
+  }
+  if(rm&&mode==='select'){
+    let id=+rm.dataset.room,r=rooms.find(x=>x.id===id);selected={type:'room',id};save();
+    drag=r.poly?{type:'polyRoom',id,last:p}:{type:'room',id,dx:p.x-r.x,dy:p.y-r.y};
+    render();return;
+  }
+  if(mode==='select'&&(e.target===svg||e.target.tagName==='rect')){
+    drag={type:'pan',last:{x:e.clientX,y:e.clientY}};return;
+  }
+  if(mode==='wall'){let w=nearestWall(p);if(w){selected={type:'wall',id:w.id};render();say('Выбрана стена '+w.id+'.')}}
+});
+svg.addEventListener('pointermove',e=>{
+  if(pointers.has(e.pointerId))pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pinch&&pointers.size>=2){
+    let a=[...pointers.values()],dist=Math.max(1,Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)),
+        mid={x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2},
+        f=pinch.dist/dist,nw=Math.max(180,Math.min(2400,pinch.view.w*f)),nh=nw*680/1000,
+        v=vb(),screenPoint=svg.createSVGPoint();
+    // Derive the current pinch-centre fraction from the live SVG transform,
+    // not from the outer rectangle, so zoom anchoring remains accurate.
+    screenPoint.x=mid.x;screenPoint.y=mid.y;
+    let local=screenPoint.matrixTransform(svg.getScreenCTM().inverse()),
+        sx=(local.x-v.x)/v.w,sy=(local.y-v.y)/v.h;
+    putVB({x:pinch.anchor.x-sx*nw,y:pinch.anchor.y-sy*nh,w:nw,h:nh});
+    return;
+  }
+  if(polyPending&&polyPending.pointerId===e.pointerId){
+    polyPending.current=snapToGuide(point(e));polyCursor=polyPending.current;
+    // Movement before the hold threshold cancels the add: this avoids accidental dots.
+    let moved=Math.hypot(e.clientX-polyPending.start.x,e.clientY-polyPending.start.y);
+    if(!polyPending.activated&&moved>12){clearPolyHold();say('Для добавления вершины удерживай палец на месте.')}
+    if(polyPending.activated&&drag?.type==='draftVertex'){
+      draft[drag.idx]=orthogonalPoint(polyPending.current,draft.slice(0,drag.idx));
+    }
+    render();return;
+  }
+  if(!drag)return;
+  let p=point(e);
+  if(drag.type==='tileShiftRoom'){
+    if(tileLayout){
+      tileLayout.roomOffsets=tileLayout.roomOffsets||{};
+      // Store cumulative finger displacement from the original touch point.
+      if(drag.startX===undefined){drag.startX=drag.last.x;drag.startY=drag.last.y;}
+      tileLayout.roomOffsets[drag.roomId]={x:drag.baseX+(p.x-drag.startX),y:drag.baseY+(p.y-drag.startY)};
+      // Keep the shared tile field and its phase fixed while one room is moved.
+      // Rebuilding it here changes the generated tile coordinates for every room,
+      // which makes neighbouring rooms appear to move even though their offsets
+      // are zero. Apply the selected room's translation only in render(), then
+      // recalculate cut geometry against each room's own translated tile field.
+      if(tileLayout.pattern==='herringbone')calculateHerringboneCuts();
+      else if(tileLayout.pattern==='offset13')calculateOffset13Cuts();
+      else calculateGridCuts();
+      render();
+    }
+  }else if(drag.type==='tileShift'){
+    if(tileLayout){
+      const dx=p.x-drag.last.x,dy=p.y-drag.last.y;
+      if(tileLayout.pattern==='herringbone'){
+        // Translate the rendered herringbone field in screen/SVG axes.
+        // Finger motion is independent of the pattern's 45°/90° rotation.
+        tileLayout.screenOffsetX=drag.baseScreenX+dx;
+        tileLayout.screenOffsetY=drag.baseScreenY+dy;
+        calculateHerringboneCuts();
+        render();
+      }else if(tileLayout.pattern==='offset13'){
+        // offset13 geometry places each tile at (row phase - panLong,
+        // course position - panCourse). Invert the stored pan delta so the
+        // rendered field follows the finger in screen directions, just like
+        // the herringbone screenOffset implementation. Keep the 1/3 phase
+        // and cut calculation untouched.
+        const a=(tileLayout.angle||0)*Math.PI/180;
+        const du=(dx*Math.cos(a)+dy*Math.sin(a))*10,dv=(-dx*Math.sin(a)+dy*Math.cos(a))*10;
+        tileLayout.offsetX=drag.baseX-du;tileLayout.offsetY=drag.baseY-dv;
+        refreshTileLayout();
+      }else{
+        const a=(tileLayout.angle||0)*Math.PI/180;
+        const du=(dx*Math.cos(a)+dy*Math.sin(a))*10,dv=(-dx*Math.sin(a)+dy*Math.cos(a))*10;
+        tileLayout.offsetX=drag.baseX+du;tileLayout.offsetY=drag.baseY+dv;
+        refreshTileLayout();
+      }
+    }
+  }else if(drag.type==='pan'){
+    // Pan in screen pixels, then convert using the current viewBox scale.
+    // Using SVG coordinates here causes feedback because the CTM changes
+    // after every viewBox update, which makes the drawing jump while dragging.
+    const rect=svg.getBoundingClientRect(),v=vb();
+    const dx=(e.clientX-drag.last.x)*v.w/Math.max(1,rect.width);
+    const dy=(e.clientY-drag.last.y)*v.h/Math.max(1,rect.height);
+    putVB({...v,x:v.x-dx,y:v.y-dy});
+    drag.last={x:e.clientX,y:e.clientY};
+  }else if(drag.type==='room'){
+    let r=rooms.find(x=>x.id===drag.id);r.x=p.x-drag.dx;r.y=p.y-drag.dy;snapRoom(r.id);if(tileLayout?.roomId===r.id)tileLayout=null;
+  }else if(drag.type==='polyRoom'){
+    let r=rooms.find(x=>x.id===drag.id),dx=p.x-drag.last.x,dy=p.y-drag.last.y;
+    r.poly.forEach(v=>{v.x+=dx;v.y+=dy});snapPolyRoom(r.id);drag.last=p;
+  }else if(drag.type==='vertex'){
+    let r=rooms.find(x=>x.id===drag.rid);if(r?.poly){const n=r.poly.length,i=drag.idx,prev=r.poly[(i-1+n)%n],old=r.poly[i];if(Math.abs(old.x-prev.x)>=Math.abs(old.y-prev.y)){old.x=p.x;old.y=prev.y}else{old.x=prev.x;old.y=p.y}}
+  }else if(drag.type==='wall'){
+    let r=rooms.find(x=>x.id===drag.rid);
+    if(r){
+      let dx=p.x-drag.last.x,dy=p.y-drag.last.y;
+      if(r.poly){
+        let n=r.poly.length,i=drag.index,j=(i+1)%n;
+        r.poly[i]={x:r.poly[i].x+dx,y:r.poly[i].y+dy};
+        r.poly[j]={x:r.poly[j].x+dx,y:r.poly[j].y+dy};
+      }else{
+        const min=MIN;
+        if(drag.index===0){let d=Math.max(-r.h+min,Math.min(r.h-min,-dy));r.y-=d;r.h+=d;}
+        else if(drag.index===1){let d=Math.max(-r.w+min,Math.min(100000,dx));r.w+=d;}
+        else if(drag.index===2){let d=Math.max(-r.h+min,Math.min(100000,dy));r.h+=d;}
+        else if(drag.index===3){let d=Math.max(-r.w+min,Math.min(r.w-min,-dx));r.x-=d;r.w+=d;}
+      }
+      drag.last=p;
+    }
+  }else if(drag.type==='shared'){
+    let delta=drag.w.vertical?p.x-drag.last.x:p.y-drag.last.y;
+    if(Math.abs(delta)>.1){let actual=moveShared(drag.w,delta);
+      drag.last=drag.w.vertical?{...p,x:p.x-(delta-actual)}:{...p,y:p.y-(delta-actual)}}
+  }else if(drag.type==='door'){
+    let d=doors.find(x=>x.id===drag.id),w=d&&walls().find(x=>x.id===d.wallId);
+    if(d&&w){let dx=w.x2-w.x1,dy=w.y2-w.y1;
+      d.position=Math.max(.02,Math.min(.98,((p.x-w.x1)*dx+(p.y-w.y1)*dy)/(w.len*w.len)))}
+  }else if(drag.type==='draftVertex'){draft[drag.idx]=orthogonalPoint(p,draft.slice(0,drag.idx))}
+  render();
+});
+svg.addEventListener('pointerup',e=>{
+  if(polyPending&&polyPending.pointerId===e.pointerId){
+    if(polyPending.activated){let idx=drag?.idx;if(idx!=null&&draft[idx])draft[idx]=orthogonalPoint(snapToGuide(point(e)),draft.slice(0,idx));say('Вершина установлена. Для следующей точки удерживай палец 0,4 секунды.')}
+    else say('Удерживай палец около 0,4 секунды, чтобы добавить вершину.');
+    clearPolyHold();polyCursor=null;
+  }
+  pointers.delete(e.pointerId);
+  if(pointers.size<2)pinch=null;
+  if(drag?.type==='room')snapRoom(drag.id);
+  if(drag?.type==='shared')say('Общая стена перемещена: размеры соседних комнат изменены синхронно.');
+  if(drag?.type==='wall')say('Стена перемещена по сетке.');
+  drag=null;render();
+});
+svg.addEventListener('pointercancel',e=>{
+  if(polyPending?.pointerId===e.pointerId){clearPolyHold();polyCursor=null;}
+  pointers.delete(e.pointerId);pinch=null;drag=null;
+});
+$('sel').onclick=()=>setMode('select');$('wallMode').onclick=()=>setMode('wall');$('doorMode').onclick=()=>setMode('doorSelect');$('sharedMode').onclick=()=>setMode('shared');$('rect').onclick=addRect;$('poly').onclick=()=>{draft=[];setMode('poly')};$('finish').onclick=finishPolygon;$('addDoor').onclick=()=>setMode('doorAdd');
+$('applyRoom').onclick=()=>{if(selected.type!=='room')return say('Сначала выбери комнату.');let r=rooms.find(x=>x.id===selected.id),w=Number($('roomW').value)/10,h=Number($('roomH').value)/10;if(!r||w<=0||h<=0)return;if(r.poly)return say('Для многоугольника меняй размеры через длины отдельных стен.');save();r.w=w;r.h=h;if(tileLayout?.roomId===r.id)tileLayout=null;render();say('Размеры комнаты изменены.')};
+$('applyWall').onclick=()=>{if(selected.type!=='wall')return say('Сначала выбери конкретную стену.');let w=walls().find(x=>x.id===selected.id),value=Number($('wallLen').value);if(!w||value<=0)return;let r=rooms.find(x=>x.id===w.room),p=points(r),a=p[w.index],b=p[(w.index+1)%p.length],L=Math.hypot(b.x-a.x,b.y-a.y),scale=value/10/L,np={x:a.x+(b.x-a.x)*scale,y:a.y+(b.y-a.y)*scale};save();if(r.poly)r.poly[(w.index+1)%p.length]=np;else{if(w.index===0)r.w=np.x-r.x;else if(w.index===1)r.h=np.y-r.y;else if(w.index===2){r.x=np.x;r.w=b.x-np.x}else{r.y=np.y;r.h=b.y-np.y}}render();say('Длина выбранной стены обновлена.')};
+$('applyDoor').onclick=()=>{if(selected.type!=='door')return say('Сначала выбери дверь.');let d=doors.find(x=>x.id===selected.id),n=Number($('doorW').value);if(!d||n<=0)return;save();d.width=n;render();say('Ширина двери №'+d.id+' обновлена.')};
+function resizeDoor(delta){let d=doors.find(x=>x.id===selected.id);if(!d)return say('Сначала выбери конкретную дверь.');save();d.width=Math.max(200,d.width+delta);render()}
+$('doorSmaller').onclick=()=>resizeDoor(-50);$('doorLarger').onclick=()=>resizeDoor(50);
+function moveDoorAlongWall(direction){let d=doors.find(x=>x.id===selected.id);if(selected.type!=='door'||!d)return say('Сначала выбери дверь.');let w=walls().find(x=>x.id===d.wallId);if(!w||w.len<=0)return say('Не удалось определить стену этой двери.');const half=Math.min(.48,d.width/20/w.len),step=10/10/w.len,next=Math.max(half,Math.min(1-half,d.position+direction*step));if(Math.abs(next-d.position)<1e-9)return say('Дверь уже у края допустимого положения.');save();d.position=next;render();say('Дверь №'+d.id+' перемещена на 10 мм вдоль стены.')}
+$('doorMoveStart').onclick=()=>moveDoorAlongWall(-1);$('doorMoveEnd').onclick=()=>moveDoorAlongWall(1);
+function shiftBtn(delta){let w=sharedWalls()[0];if(!w)return say('Сначала состыкуй две прямоугольные комнаты.');save();moveShared(w,delta);render()}
+$('sharedMinus').onclick=()=>shiftBtn(-10);$('sharedPlus').onclick=()=>shiftBtn(10);
+$('delete').onclick=()=>{if(!selected.type)return;if(selected.type==='door'){save();doors=doors.filter(d=>d.id!==selected.id)}else if(selected.type==='room'){if(rooms.length===1)return say('Нельзя удалить последнюю комнату.');save();rooms=rooms.filter(r=>r.id!==selected.id);doors=doors.filter(d=>rooms.some(r=>d.wallId.startsWith(r.id+':')))}else if(selected.type==='vertex'){let [rid,idx]=selected.id.split(':').map(Number),r=rooms.find(x=>x.id===rid);if(!r?.poly||r.poly.length<=3)return say('У многоугольника должно остаться минимум три вершины.');save();r.poly.splice(idx,1)}else return say('Стену удаляют изменением геометрии комнаты.');selected={type:null,id:null};render()};
+$('undo').onclick=()=>{
+  // В режиме построения многоугольника сначала отменяем последнюю точку чернового контура.
+  // История комнат/дверей остаётся нетронутой и продолжает работать по прежним правилам.
+  if(mode==='poly'&&draft.length){
+    clearPolyHold();polyPending=null;drag=null;polyCursor=null;pointers.clear();pinch=null;
+    draft.pop();render();
+    say(draft.length?'Последняя точка удалена. Предыдущие точки сохранены.':'Все точки чернового многоугольника отменены.');
+    return;
+  }
+  let h=undoStack.pop();if(!h)return;let v=JSON.parse(h);rooms=v.rooms;doors=v.doors;nextRoom=v.nextRoom;nextDoor=v.nextDoor;selected={type:null,id:null};render();say('Последнее действие отменено.')
+};
+$('reset').onclick=()=>{tileLayout=null;save();rooms=[{id:1,name:'Комната 1',x:110,y:160,w:300,h:270,poly:null},{id:2,name:'Комната 2',x:410,y:160,w:280,h:270,poly:null}];doors=[];draft=[];nextRoom=3;nextDoor=1;selected={type:null,id:null};render();say('План сброшен.')};
+$('guides').onclick=()=>{guidesOn=!guidesOn;$('guides').classList.toggle('active',guidesOn);render();say(guidesOn?'Направляющие включены. В режиме «Многоугольник» точки автоматически притягиваются к пунктирным линиям.':'Направляющие выключены.')};
+// Smart rectangular-room layout optimizer. All calculations are in millimetres.
+function optimizeAxis(length,tile,joint){
+  const pitch=tile+joint;
+  let best=null;
+  const step=Math.max(1,Math.min(5,pitch/120));
+  for(let offset=0;offset<pitch;offset+=step){
+    const pieces=[];
+    const k0=Math.floor((-offset-tile)/pitch)-1;
+    const k1=Math.ceil((length-offset)/pitch)+1;
+    for(let k=k0;k<=k1;k++){
+      const start=offset+k*pitch,end=start+tile;
+      const a=Math.max(0,start),b=Math.min(length,end);
+      if(b-a>0.01)pieces.push({start:a,end:b,size:b-a,rawStart:start,rawEnd:end});
+    }
+    if(!pieces.length)continue;
+    const first=pieces[0],last=pieces[pieces.length-1];
+    const left=first.size,right=last.size;
+    const edgePenalty=(left<180?((180-left)/180)**2*1500:0)+(right<180?((180-right)/180)**2*1500:0);
+    const asym=Math.abs(left-right);
+    const symmetryBonus=pieces.length>1?Math.min(left,right)*0.35:0;
+    const score=(pieces.length>1?Math.min(left,right)*2-asym*1.5-edgePenalty+symmetryBonus:pieces[0].size*0.2);
+    if(!best||score>best.score)best={offset,score,pieces,left,right,asym};
+  }
+  return best;
+}
+// v7.36: collect several distinct, high-quality phases instead of returning
+// only one independent axis solution. All dimensions are millimetres.
+function optimizeAxisCandidates(length,tile,joint,limit=6){
+  const pitch=tile+joint,step=Math.max(1,Math.min(3,pitch/240)),found=[];
+  for(let offset=0;offset<pitch;offset+=step){
+    const ax=axisAt(length,tile,joint,offset);
+    if(!ax.pieces.length)continue;
+    const left=ax.left,right=ax.right;
+    const single=ax.pieces.length===1;
+    const small=single?0:[left,right].filter(v=>v<180&&v<tile-0.5).length;
+    const minEdge=single?Math.min(length,tile):Math.min(left,right);
+    const balance=single?0:Math.abs(left-right);
+    const score=-small*100000+minEdge*12-balance*2+(single?250:0);
+    found.push({offset,score,left,right,small,pieces:ax.pieces.length});
+  }
+  found.sort((a,b)=>b.score-a.score);
+  const unique=[];
+  for(const c of found){
+    if(unique.every(v=>Math.abs(v.offset-c.offset)>Math.max(4,pitch*0.035)))unique.push(c);
+    if(unique.length>=limit)break;
+  }
+  return unique;
+}
+function variantQuality(x,y){
+  const small=x.small+y.small;
+  const min=Math.min(x.left,x.right,y.left,y.right);
+  const balance=Math.abs(x.left-x.right)+Math.abs(y.left-y.right);
+  return {score:x.score+y.score-small*25000,min,balance,small};
+}
+// Rebuild the clipped tile fragments from the current phase. This keeps edge cuts
+// and their measurements correct while the user drags the pattern.
+function axisAt(length,tile,joint,phase){
+  const pitch=tile+joint,offset=((phase%pitch)+pitch)%pitch,pieces=[];
+  const k0=Math.floor((-offset-tile)/pitch)-1,k1=Math.ceil((length-offset)/pitch)+1;
+  for(let k=k0;k<=k1;k++){
+    const start=offset+k*pitch,end=start+tile,a=Math.max(0,start),b=Math.min(length,end);
+    if(b-a>0.01)pieces.push({start:a,end:b,size:b-a,rawStart:start,rawEnd:end});
+  }
+  return {pieces,left:pieces[0]?.size||0,right:pieces[pieces.length-1]?.size||0};
+}
+function connectedRoomIds(seed){
+  const links=sharedWalls(),seen=new Set([seed]),queue=[seed];
+  while(queue.length){const id=queue.shift();links.forEach(w=>{if(w.a===id&&!seen.has(w.b)){seen.add(w.b);queue.push(w.b)}if(w.b===id&&!seen.has(w.a)){seen.add(w.a);queue.push(w.a)}})}
+  return [...seen];
+}
+
+function hbPointInPoly(x,y,poly){let inside=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if(((a.y>y)!==(b.y>y))&&(x<(b.x-a.x)*(y-a.y)/(b.y-a.y)+a.x))inside=!inside;}return inside;}
+function hbClipPolygon(subject,clip){let out=subject.slice();let area=clip.reduce((v,p,i)=>v+p.x*clip[(i+1)%clip.length].y-clip[(i+1)%clip.length].x*p.y,0),sign=area>=0?1:-1;for(let i=0;i<clip.length;i++){const a=clip[i],b=clip[(i+1)%clip.length],input=out;out=[];if(!input.length)break;const cross=(p)=>((b.x-a.x)*(p.y-a.y)-(b.y-a.y)*(p.x-a.x))*sign,inter=(p,q)=>{const dx=q.x-p.x,dy=q.y-p.y,ex=b.x-a.x,ey=b.y-a.y,den=dx*ey-dy*ex;if(Math.abs(den)<1e-10)return q;const t=((a.x-p.x)*ey-(a.y-p.y)*ex)/den;return{x:p.x+t*dx,y:p.y+t*dy};};let prev=input[input.length-1],pin=cross(prev)>=-1e-7;for(const cur of input){const cin=cross(cur)>=-1e-7;if(cin){if(!pin)out.push(inter(prev,cur));out.push(cur);}else if(pin)out.push(inter(prev,cur));prev=cur;pin=cin;}}return out;}
+function hbPolygonArea(poly){let a=0;for(let i=0;i<poly.length;i++)a+=poly[i].x*poly[(i+1)%poly.length].y-poly[(i+1)%poly.length].x*poly[i].y;return Math.abs(a)/2;}
+function calculateHerringboneCuts(){
+ if(!tileLayout||tileLayout.pattern!=='herringbone')return;
+ const rot=(45+(tileLayout.herringboneRotation||0))*Math.PI/180,c=Math.cos(rot),sn=Math.sin(rot),cx=tileLayout.originX+(tileLayout.herringboneW||0)/20,cy=tileLayout.originY+(tileLayout.herringboneH||0)/20;
+ const rotate=p=>({x:cx+(p.x-cx)*c-(p.y-cy)*sn,y:cy+(p.x-cx)*sn+(p.y-cy)*c});
+ const result=[],sx=tileLayout.screenOffsetX||0,sy=tileLayout.screenOffsetY||0;
+ for(const rid of tileLayout.roomIds){
+  const room=rooms.find(r=>r.id===rid);if(!room)continue;
+  // The room contour is already in screen coordinates. Only the tile field is
+  // rotated, exactly as it is in render(); rotating the room as well shifts the
+  // intersection test and can make genuine cuts disappear.
+  const roomPoly=points(room);
+  const roomShift=(tileLayout.roomOffsets||{})[rid]||{x:0,y:0};
+  for(let ti=0;ti<tileLayout.tiles.length;ti++){
+   const t=tileLayout.tiles[ti],x=tileLayout.originX+t.x/10,y=tileLayout.originY+t.y/10,w=t.w/10,h=t.h/10;
+   const q=[{x,y},{x:x+w,y},{x:x+w,y:y+h},{x,y:y+h}].map(p=>{const z=rotate(p);return{x:z.x+sx+(roomShift.x||0),y:z.y+sy+(roomShift.y||0)}});
+   const clipped=hbClipPolygon(roomPoly,q);if(clipped.length<3)continue;
+   const area=hbPolygonArea(clipped),fullArea=w*h;
+   if(area<0.02||area>=fullArea-0.05)continue;
+   const ux={x:(q[1].x-q[0].x)/w,y:(q[1].y-q[0].y)/w},uy={x:(q[3].x-q[0].x)/h,y:(q[3].y-q[0].y)/h};
+   const local=clipped.map(p=>({u:(p.x-q[0].x)*ux.x+(p.y-q[0].y)*ux.y,v:(p.x-q[0].x)*uy.x+(p.y-q[0].y)*uy.y}));
+   const ww=Math.max(...local.map(p=>p.u))-Math.min(...local.map(p=>p.u)),hh=Math.max(...local.map(p=>p.v))-Math.min(...local.map(p=>p.v));
+   result.push({roomId:rid,tileIndex:ti,width:ww*10,height:hh*10,area:area*100,fullArea:fullArea*100,ratio:area/fullArea,polygon:clipped});
+  }
+ }
+ tileLayout.cutPieces=result;tileLayout.cutSummary={count:result.length,rooms:tileLayout.roomIds.map(id=>({id,count:result.filter(x=>x.roomId===id).length}))};
+}
+
+// Calculate actual 1/3-offset fragments against each fixed room contour.
+// Tile rectangles are intersected with the room polygon; dimensions are measured
+// along the tile's own long/short axes, not from the screen-aligned bounding box.
+function calculateOffset13Cuts(){
+ if(!tileLayout||tileLayout.pattern!=='offset13')return;
+ const result=[],ox=tileLayout.originX,oy=tileLayout.originY;
+ for(const rid of tileLayout.roomIds){
+  const room=rooms.find(r=>r.id===rid);if(!room)continue;
+  const roomPoly=points(room);
+  const roomShift=(tileLayout.roomOffsets||{})[rid]||{x:0,y:0};
+  for(let ti=0;ti<tileLayout.tiles.length;ti++){
+   const t=tileLayout.tiles[ti],x=ox+t.x/10+(roomShift.x||0),y=oy+t.y/10+(roomShift.y||0),w=t.w/10,h=t.h/10;
+   const rect=[{x,y},{x:x+w,y},{x:x+w,y:y+h},{x,y:y+h}];
+   // Clip the (possibly concave) room contour by the convex tile rectangle.
+   const clipped=hbClipPolygon(roomPoly,rect);
+   if(clipped.length<3)continue;
+   const area=hbPolygonArea(clipped),fullArea=w*h;
+   if(area<0.02||area>=fullArea-0.05)continue;
+   const ux={x:1,y:0},uy={x:0,y:1};
+   const local=clipped.map(q=>({u:(q.x-x)*ux.x+(q.y-y)*ux.y,v:(q.x-x)*uy.x+(q.y-y)*uy.y}));
+   const width=(Math.max(...local.map(q=>q.u))-Math.min(...local.map(q=>q.u)))*10;
+   const height=(Math.max(...local.map(q=>q.v))-Math.min(...local.map(q=>q.v)))*10;
+   result.push({roomId:rid,tileIndex:ti,width,height,area:area*100,fullArea:fullArea*100,ratio:area/fullArea,polygon:clipped});
+  }
+ }
+ tileLayout.cutPieces=result;
+ tileLayout.cutSummary={count:result.length,rooms:tileLayout.roomIds.map(id=>({id,count:result.filter(x=>x.roomId===id).length}))};
+}
+
+// Calculate straight/diagonal tile fragments separately against every room contour.
+// This is essential at shared walls: each room has its own inner boundary, even
+// though the tile grid itself remains continuous across the connected rooms.
+function calculateGridCuts(){
+ if(!tileLayout||tileLayout.pattern!=='grid')return;
+ const result=[],angle=(tileLayout.angle||0)*Math.PI/180,c=Math.cos(angle),sn=Math.sin(angle);
+ // Tile coordinates are generated in the rotated layout frame. Convert each
+ // room into that same frame, intersect there, then map the clipped polygon
+ // back to screen coordinates for highlighting.
+ const toLocal=p=>({x:p.x*c+p.y*sn,y:-p.x*sn+p.y*c});
+ const toScreen=p=>({x:p.x*c-p.y*sn,y:p.x*sn+p.y*c});
+ for(const rid of tileLayout.roomIds){
+  const room=rooms.find(r=>r.id===rid);if(!room)continue;
+  const roomPoly=points(room).map(toLocal);
+  const roomShift=(tileLayout.roomOffsets||{})[rid]||{x:0,y:0};
+  const shiftLocal={x:(roomShift.x||0)*c+(roomShift.y||0)*sn,y:-(roomShift.x||0)*sn+(roomShift.y||0)*c};
+  for(let ti=0;ti<tileLayout.tiles.length;ti++){
+   const t=tileLayout.tiles[ti],x=tileLayout.originX+t.x/10+shiftLocal.x,y=tileLayout.originY+t.y/10+shiftLocal.y,w=t.w/10,h=t.h/10;
+   const quad=[{x,y},{x:x+w,y},{x:x+w,y:y+h},{x,y:y+h}];
+   const clipped=hbClipPolygon(roomPoly,quad);if(clipped.length<3)continue;
+   const area=hbPolygonArea(clipped),fullArea=w*h;
+   if(area<0.02||area>=fullArea-0.05)continue;
+   const width=(Math.max(...clipped.map(q=>q.x))-Math.min(...clipped.map(q=>q.x)))*10;
+   const height=(Math.max(...clipped.map(q=>q.y))-Math.min(...clipped.map(q=>q.y)))*10;
+   result.push({roomId:rid,tileIndex:ti,width,height,area:area*100,fullArea:fullArea*100,ratio:area/fullArea,polygon:clipped.map(toScreen)});
+  }
+ }
+ tileLayout.cutPieces=result;
+ tileLayout.cutSummary={count:result.length,rooms:tileLayout.roomIds.map(id=>({id,count:result.filter(x=>x.roomId===id).length}))};
+}
+
+function refreshTileLayout(){
+  if(!tileLayout)return;
+  const angle=(tileLayout.angle||0)*Math.PI/180,co=Math.cos(angle),si=Math.sin(angle);
+  const all=[];
+  tileLayout.roomIds.forEach(id=>{const r=rooms.find(x=>x.id===id);if(r)points(r).forEach(p=>all.push({u:p.x*co+p.y*si,v:-p.x*si+p.y*co}));});
+  if(!all.length)return;
+  const minU=Math.min(...all.map(p=>p.u)),maxU=Math.max(...all.map(p=>p.u));
+  const minV=Math.min(...all.map(p=>p.v)),maxV=Math.max(...all.map(p=>p.v));
+  const W=(maxU-minU)*10,H=(maxV-minV)*10;
+  // Extra tile-field coverage is generated for every room's independent pan.
+  // The global origin/phase stays fixed; only the available tile rectangle grows.
+  // Reserve a fixed tile-field margin before any room is moved. The generated
+  // tile coordinates and global phase then stay unchanged during individual
+  // drags, while every room has enough tiles to slide beneath its fixed clip.
+  // 10000 mm corresponds to 1000 drawing units in every direction.
+  let padU=10000,padV=10000;
+  for(const rid of tileLayout.roomIds){const sh=(tileLayout.roomOffsets||{})[rid]||{x:0,y:0};const du=(sh.x||0)*co+(sh.y||0)*si,dv=-(sh.x||0)*si+(sh.y||0)*co;padU=Math.max(padU,Math.abs(du)*10);padV=Math.max(padV,Math.abs(dv)*10);}
+  tileLayout.originX=minU;tileLayout.originY=minV;
+  if(tileLayout.pattern==='offset13'){
+    const horizontal=tileLayout.tileOrientation!=='vertical';
+    const long=horizontal?tileLayout.tw:tileLayout.th;
+    const short=horizontal?tileLayout.th:tileLayout.tw;
+    const pitchLong=long+tileLayout.joint,pitchShort=short+tileLayout.joint;
+    const longLength=(horizontal?W:H)+(horizontal?2*padU:2*padV),courseLength=(horizontal?H:W)+(horizontal?2*padV:2*padU);
+    const padLong=horizontal?padU:padV,padCourse=horizontal?padV:padU;
+    const phaseStep=pitchLong/3;
+    const panLong=horizontal?(tileLayout.offsetX||0):(tileLayout.offsetY||0);
+    const panCourse=horizontal?(tileLayout.offsetY||0):(tileLayout.offsetX||0);
+    const rowStart=Math.floor((panCourse-padCourse-short)/pitchShort)-1;
+    const rowEnd=Math.ceil((courseLength+panCourse)/pitchShort)+1;
+    tileLayout.tiles=[];
+    for(let row=rowStart;row<=rowEnd;row++){
+      const courseStart=row*pitchShort-panCourse-padCourse;
+      const phase=((row%3)+3)%3*phaseStep-panLong;
+      const k0=Math.floor((-padLong-phase-long)/pitchLong)-1;
+      const k1=Math.ceil((longLength-padLong-phase)/pitchLong)+1;
+      for(let k=k0;k<=k1;k++){
+        const along=phase+k*pitchLong;
+        if(horizontal)tileLayout.tiles.push({x:along,y:courseStart,w:long,h:short});
+        else tileLayout.tiles.push({x:courseStart,y:along,w:short,h:long});
+      }
+    }
+    const empty={left:0,right:0,pieces:[]};tileLayout.currentAx=empty;tileLayout.currentAy=empty;
+    calculateOffset13Cuts();
+    updateTileInfo(W,H,empty,empty);
+    return;
+  }
+  if(tileLayout.pattern==='herringbone'){
+    const short=Math.min(tileLayout.baseTw,tileLayout.baseTh),long=Math.max(tileLayout.baseTw,tileLayout.baseTh),joint=tileLayout.joint;
+    const ox=tileLayout.offsetX||0,oy=tileLayout.offsetY||0;
+    tileLayout.herringboneW=W;tileLayout.herringboneH=H;tileLayout.tiles=[];
+    // Keep the proven v7.49 geometry unchanged for the original 2:1 format.
+    // Other ratios use the generalized herringbone lattice recovered from
+    // the three reference layouts: in the unrotated frame, vertical and
+    // horizontal tiles occupy the same exact periodic tiling. The whole field
+    // is then rotated by 45 degrees by render(), as before.
+    if(Math.abs(long-2*short)<=Math.max(1,short*0.005)){
+      const unit=short+joint/2;
+      const motif=[
+        [1,0,'H'],[3,0,'V'],
+        [0,1,'H'],[2,1,'V'],
+        [1,2,'V'],[3,2,'H'],
+        [0,3,'V'],[2,3,'H']
+      ];
+      const blockPitch=unit*4;
+      const reach=Math.hypot(W,H)*0.72+long*3+Math.hypot(padU,padV);
+      const minX=Math.floor((-reach+ox)/blockPitch)-2,maxX=Math.ceil((W+reach+ox)/blockPitch)+2;
+      const minY=Math.floor((-reach+oy)/blockPitch)-2,maxY=Math.ceil((H+reach+oy)/blockPitch)+2;
+      for(let by=minY;by<=maxY;by++)for(let bx=minX;bx<=maxX;bx++)for(const [cx,cy,orientation] of motif){
+        const x=(bx*4+cx)*unit-ox,y=(by*4+cy)*unit-oy;
+        tileLayout.tiles.push(orientation==='H'?{x,y,w:long,h:short}:{x,y,w:short,h:long});
+      }
+    }else{
+      // Universal periodic lattice. In the frame before the 45° display
+      // rotation, one family is vertical (short × long), the other horizontal
+      // (long × short). Their centres are generated from two independent
+      // pitches, so no 2:1 restriction or format-specific lookup is needed.
+      const pitchL=long+joint,pitchS=short+joint;
+      const rot=(45+(tileLayout.herringboneRotation||0))*Math.PI/180,cr=Math.cos(rot),sr=Math.sin(rot);
+      const roomPolys=tileLayout.roomIds.map(id=>{
+        const room=rooms.find(r=>r.id===id);if(!room)return [];
+        const sh=(tileLayout.roomOffsets||{})[id]||{x:0,y:0};
+        const local=points(room).map(p=>{
+          const px=p.x-(sh.x||0),py=p.y-(sh.y||0);
+          const u=px*co+py*si,v=-px*si+py*co;
+          const dx=(u-minU)*10-W/2,dy=(v-minV)*10-H/2;
+          return {x:dx*cr+dy*sr+W/2,y:-dx*sr+dy*cr+H/2};
+        });
+        // Generate a reserve field around the room, not just tiles intersecting
+        // its current contour. Rendering clips it to the fixed room boundary.
+        const xs=local.map(p=>p.x),ys=local.map(p=>p.y),m=1000;
+        const x0=Math.min(...xs)-m,x1=Math.max(...xs)+m,y0=Math.min(...ys)-m,y1=Math.max(...ys)+m;
+        return [{x:x0,y:y0},{x:x1,y:y0},{x:x1,y:y1},{x:x0,y:y1}];
+      }).filter(poly=>poly.length>=3);
+      const roomPts=roomPolys.flat().map(p=>({x:p.x-W/2,y:p.y-H/2}));
+      const minRX=Math.min(...roomPts.map(p=>p.x)),maxRX=Math.max(...roomPts.map(p=>p.x));
+      const minRY=Math.min(...roomPts.map(p=>p.y)),maxRY=Math.max(...roomPts.map(p=>p.y));
+      const pointInPoly=(x,y,poly)=>{
+        let inside=false;
+        for(let i=0,j=poly.length-1;i<poly.length;j=i++){
+          const a=poly[i],b=poly[j];
+          if(((a.y>y)!==(b.y>y))&&(x<(b.x-a.x)*(y-a.y)/(b.y-a.y)+a.x))inside=!inside;
+        }
+        return inside;
+      };
+      const segmentHit=(a,b,c,d)=>{
+        if(Math.max(a.x,b.x)<Math.min(c.x,d.x)-1e-7||Math.max(c.x,d.x)<Math.min(a.x,b.x)-1e-7||Math.max(a.y,b.y)<Math.min(c.y,d.y)-1e-7||Math.max(c.y,d.y)<Math.min(a.y,b.y)-1e-7)return false;
+        const cross=(p,q,r)=>(q.x-p.x)*(r.y-p.y)-(q.y-p.y)*(r.x-p.x);
+        const c1=cross(a,b,c),c2=cross(a,b,d),c3=cross(c,d,a),c4=cross(c,d,b);
+        return c1*c2<=1e-7&&c3*c4<=1e-7;
+      };
+      const rectHitsPoly=(x,y,w,h,poly)=>{
+        const minX=x,maxX=x+w,minY=y,maxY=y+h;
+        if(Math.max(...poly.map(p=>p.x))<minX||Math.min(...poly.map(p=>p.x))>maxX||Math.max(...poly.map(p=>p.y))<minY||Math.min(...poly.map(p=>p.y))>maxY)return false;
+        if(poly.some(p=>p.x>=minX&&p.x<=maxX&&p.y>=minY&&p.y<=maxY))return true;
+        const corners=[{x:minX,y:minY},{x:maxX,y:minY},{x:maxX,y:maxY},{x:minX,y:maxY}];
+        if(corners.some(p=>pointInPoly(p.x,p.y,poly)))return true;
+        const edges=[[corners[0],corners[1]],[corners[1],corners[2]],[corners[2],corners[3]],[corners[3],corners[0]]];
+        for(let i=0;i<poly.length;i++){
+          const a=poly[i],b=poly[(i+1)%poly.length];
+          if(edges.some(e=>segmentHit(a,b,e[0],e[1])))return true;
+        }
+        return false;
+      };
+      const indexBounds=(padX,padY,half)=>{
+        const x0=minRX+ox-padX,x1=maxRX+ox+padX;
+        const y0=minRY+oy-padY,y1=maxRY+oy+padY;
+        const corners=[[x0,y0],[x0,y1],[x1,y0],[x1,y1]];
+        const qs=corners.map(p=>(p[0]-p[1])/(2*pitchL));
+        const rs=corners.map(p=>(p[0]+p[1])/(2*pitchS));
+        return {i0:Math.floor(Math.min(...qs)-half)-1,i1:Math.ceil(Math.max(...qs)-half)+1,
+                j0:Math.floor(Math.min(...rs)-half)-1,j1:Math.ceil(Math.max(...rs)-half)+1};
+      };
+      // Family A: centres (i*pitchL+j*pitchS, -i*pitchL+j*pitchS).
+      const a=indexBounds(short/2,long/2,0);
+      for(let i=a.i0;i<=a.i1;i++)for(let j=a.j0;j<=a.j1;j++){
+        const cx=W/2+i*pitchL+j*pitchS-ox,cy=H/2-i*pitchL+j*pitchS-oy,x=cx-short/2,y=cy-long/2;
+        if(roomPolys.some(poly=>rectHitsPoly(x,y,short,long,poly)))tileLayout.tiles.push({x,y,w:short,h:long});
+      }
+      // Family B is shifted by half of both pitches and turned by 90°.
+      const b=indexBounds(long/2,short/2,0.5);
+      for(let i=b.i0;i<=b.i1;i++)for(let j=b.j0;j<=b.j1;j++){
+        const cx=W/2+(i+0.5)*pitchL+(j+0.5)*pitchS-ox;
+        const cy=H/2-(i+0.5)*pitchL+(j+0.5)*pitchS-oy,x=cx-long/2,y=cy-short/2;
+        if(roomPolys.some(poly=>rectHitsPoly(x,y,long,short,poly)))tileLayout.tiles.push({x,y,w:long,h:short});
+      }
+    }
+    const empty={left:0,right:0,pieces:[]};tileLayout.currentAx=empty;tileLayout.currentAy=empty;
+    calculateHerringboneCuts();
+    updateTileInfo(W,H,empty,empty);
+  }else{
+    const ax=axisAt(W+2*padU,tileLayout.tw,tileLayout.joint,tileLayout.ax.offset+(tileLayout.offsetX||0));
+    const ay=axisAt(H+2*padV,tileLayout.th,tileLayout.joint,tileLayout.ay.offset+(tileLayout.offsetY||0));
+    ax.pieces.forEach(p=>{p.rawStart-=padU;p.rawEnd-=padU;});
+    ay.pieces.forEach(p=>{p.rawStart-=padV;p.rawEnd-=padV;});
+    tileLayout.currentAx=ax;tileLayout.currentAy=ay;tileLayout.tiles=[];
+    // Keep each tile at its full manufactured size. The room clip handles the visible
+    // part; retaining the untrimmed rectangle lets calculateGridCuts detect cuts
+    // on the outer room walls as well as on shared/internal walls.
+    for(const px of ax.pieces)for(const py of ay.pieces)tileLayout.tiles.push({x:px.rawStart,y:py.rawStart,w:tileLayout.tw,h:tileLayout.th});
+    calculateGridCuts();
+    updateTileInfo(W,H,ax,ay);
+  }
+}
+function renderCutsStage(){
+ const host=$('cutsStagePanel'),cuts=tileLayout?.cutPieces||[];
+ if(!cuts.length){host.innerHTML='<b>Подрезок пока нет</b><p class="cutsMeta">Вернись на этап «Раскладка» и выбери способ раскладки. Подрезки появятся после расчёта.</p>';return;}
+ selectedCutIndex=Math.max(0,Math.min(selectedCutIndex,cuts.length-1));
+ const v=cuts[selectedCutIndex],poly=v.polygon||[];
+ if(poly.length<3){host.innerHTML='<b>У этой подрезки не удалось определить контур.</b>';return;}
+ const xs=poly.map(p=>p.x),ys=poly.map(p=>p.y),minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys),w=Math.max(1,maxX-minX),h=Math.max(1,maxY-minY),pad=42,scale=Math.min((500-2*pad)/w,(220-2*pad)/h),dw=w*scale,dh=h*scale,ox=(500-dw)/2,oy=(220-dh)/2;
+ const pts=poly.map(p=>({x:(p.x-minX)*scale+ox,y:(p.y-minY)*scale+oy})),pointText=pts.map(p=>`${p.x},${p.y}`).join(' ');
+ const sides=poly.map((p,i)=>Math.hypot(poly[(i+1)%poly.length].x-p.x,poly[(i+1)%poly.length].y-p.y)*10);
+ const labels=pts.map((p,i)=>{const q=pts[(i+1)%pts.length],mx=(p.x+q.x)/2,my=(p.y+q.y)/2;return `<text x="${mx}" y="${my-8}" text-anchor="middle" font-size="14" font-weight="800" fill="#75440b" stroke="white" stroke-width="4" paint-order="stroke">${i+1}</text>`}).join('');
+ const room=rooms.find(r=>r.id===v.roomId)?.name||'Помещение';
+ host.innerHTML=`<div class="cutsNav"><button id="prevCut" ${selectedCutIndex===0?'disabled':''}>← Назад</button><b>Подрезка ${selectedCutIndex+1} из ${cuts.length}</b><button id="nextCut" ${selectedCutIndex===cuts.length-1?'disabled':''}>Вперёд →</button></div>
+ <div class="cutsMeta"><b>${room}</b> · плитка № ${Number(v.tileIndex||0)+1} · ${poly.length} сторон</div>
+ <svg class="cutsShape" viewBox="0 0 500 220" preserveAspectRatio="xMidYMid meet"><polygon points="${pointText}" fill="#f2bd62" fill-opacity=".68" stroke="#a96713" stroke-width="3" stroke-linejoin="round"/>${labels}</svg>
+ <div class="cutsMeta">На плане сверху оранжевым отмечена выбранная подрезка.</div>
+ <div class="cutsDimensions">${sides.map((n,i)=>`<span>Сторона ${i+1}: ${Math.round(n)} мм</span>`).join('')}</div>
+ <div class="cutsMeta">Площадь: ${((v.area||0)/1000000).toFixed(4).replace('.',',')} м² · ${Math.round((v.ratio||0)*100)}% от целой плитки</div>`;
+ $('prevCut').onclick=()=>{if(selectedCutIndex>0){selectedCutIndex--;render();renderCutsStage();}};
+ $('nextCut').onclick=()=>{if(selectedCutIndex<cuts.length-1){selectedCutIndex++;render();renderCutsStage();}};
+}
+function updateTileInfo(W,H,ax,ay){
+  if(!tileLayout)return;
+  $('cutsPanel').open=true;
+  if(tileLayout.pattern==='offset13'){
+    const cuts=tileLayout.cutPieces||[],perRoom=(tileLayout.cutSummary?.rooms||[]).map(x=>{const rr=rooms.find(r=>r.id===x.id);return `${rr?.name||'Помещение'}: ${x.count}`}).join(' · ');
+    const grouped=Object.values(cuts.reduce((a,v)=>{const roomName=rooms.find(r=>r.id===v.roomId)?.name||'Помещение',key=roomName+'|'+Math.round(v.width)+'×'+Math.round(v.height);if(!a[key])a[key]={room:roomName,size:Math.round(v.width)+'×'+Math.round(v.height),count:0,small:false};a[key].count++;a[key].small=a[key].small||v.ratio<0.2;return a;},{}));
+    $('tileInfo').innerHTML=`Связанных помещений: <b>${tileLayout.roomIds.length}</b> · режим: <b>смещение 1/3</b> · плитка ${tileLayout.baseTw} × ${tileLayout.baseTh} мм · ориентация: <b>${tileLayout.tileOrientation==='vertical'?'вертикальная':'горизонтальная'}</b> · шов ${tileLayout.joint} мм.<br>Повтор рисунка: 0 → 1/3 → 2/3 → 0. <b>Подрезанных фрагментов: ${cuts.length}</b> (${perRoom||'по помещениям'}). Размеры указаны по сторонам плитки, площадь — по фактическому пересечению с контуром. Подрезки выделены оранжевым. Поле можно перемещать пальцем.<div style="max-height:260px;overflow:auto;margin-top:8px;border-top:1px solid #e4eaf0;padding-top:6px">${grouped.map(v=>`<div style="display:flex;justify-content:space-between;gap:8px;padding:5px 2px;border-bottom:1px solid #edf1f5"><span><b>${v.room}</b><br>${v.size} мм</span><span>${v.count} шт.${v.small?' · есть маленькие фрагменты':''}</span></div>`).join('')}</div>`;
+    return;
+  }
+  if(tileLayout.pattern==='herringbone'){
+    const cuts=tileLayout.cutPieces||[],perRoom=(tileLayout.cutSummary?.rooms||[]).map(x=>{const rr=rooms.find(r=>r.id===x.id);return `${rr?.name||'Помещение'}: ${x.count}`}).join(' · ');
+    const grouped=Object.values(cuts.reduce((a,v)=>{const roomName=rooms.find(r=>r.id===v.roomId)?.name||'Помещение',key=roomName+'|'+Math.round(v.width)+'×'+Math.round(v.height);if(!a[key])a[key]={room:roomName,size:Math.round(v.width)+'×'+Math.round(v.height),count:0,small:false};a[key].count++;a[key].small=a[key].small||v.ratio<0.2;return a;},{}));
+    $('tileInfo').innerHTML=`Связанных помещений: <b>${tileLayout.roomIds.length}</b> · режим: <b>универсальная классическая ёлочка</b> · плитка ${tileLayout.baseTw} × ${tileLayout.baseTh} мм · шов ${tileLayout.joint} мм · поворот поля 45°${tileLayout.herringboneRotation?` + ${tileLayout.herringboneRotation}°`:''}.<br><b>Подрезанных фрагментов: ${cuts.length}</b> (${perRoom||'по помещениям'}). Размеры ниже — габариты фрагмента вдоль сторон исходной плитки; площадь считается по фактическому пересечению с контуром. Подрезки выделены оранжевым на схеме. Элементов сетки: ${tileLayout.tiles.length}.<div style="max-height:260px;overflow:auto;margin-top:8px;border-top:1px solid #e4eaf0;padding-top:6px">${grouped.map(v=>`<div style="display:flex;justify-content:space-between;gap:8px;padding:5px 2px;border-bottom:1px solid #edf1f5"><span><b>${v.room}</b><br>${v.size} мм</span><span>${v.count} шт.${v.small?' · есть маленькие фрагменты':''}</span></div>`).join('')}</div>`;
+    return;
+  }
+  const cuts=tileLayout.cutPieces||[];
+  const perRoom=(tileLayout.cutSummary?.rooms||[]).map(x=>{const rr=rooms.find(r=>r.id===x.id);return `${rr?.name||'Помещение'}: ${x.count}`}).join(' · ');
+  const grouped=Object.values(cuts.reduce((a,v)=>{const roomName=rooms.find(r=>r.id===v.roomId)?.name||'Помещение',size=Math.round(v.width)+'×'+Math.round(v.height),k=roomName+'|'+size;if(!a[k])a[k]={key:size,room:roomName,count:0};a[k].count++;return a;},{})).sort((a,b)=>a.room.localeCompare(b.room)||b.count-a.count);
+  $('tileInfo').innerHTML=`Связанных помещений: <b>${tileLayout.roomIds.length}</b> · режим: <b>${Math.abs(tileLayout.angle||0)<0.001?'прямая':'диагональная'}</b> · угол: <b>${Number(tileLayout.angle||0).toFixed(1)}°</b> · общая зона сетки: <b>${Math.round(W)} × ${Math.round(H)} мм</b> · плитка ${tileLayout.tw} × ${tileLayout.th} мм · ориентация: <b>${Math.abs(tileLayout.angle||0)<0.001?(tileLayout.tileOrientation==='vertical'?'вертикальная':'горизонтальная'):'по заданному углу'}</b> · шов ${tileLayout.joint} мм.<br><b>Подрезки по контурам помещений: ${cuts.length}</b> (${perRoom||'по помещениям'}). Размеры каждого фрагмента считаются отдельно по его плитке и границам комнаты, включая общую стену. Подрезки выделены оранжевым на схеме.<div style="max-height:220px;overflow:auto;margin-top:8px;border-top:1px solid #e4eaf0;padding-top:6px">${grouped.map(v=>`<div style="display:flex;justify-content:space-between;gap:8px;padding:5px 2px;border-bottom:1px solid #edf1f5"><span><b>${v.room}</b><br>${v.key} мм</span><span>${v.count} шт.</span></div>`).join('')}</div>Элементов сетки: ${tileLayout.tiles.length}.`;
+}
+function updateTileModeButtons(degrees){
+  // Angle buttons are mutually exclusive with the herringbone mode.
+  $('angle0').classList.toggle('active',tilePattern!=='herringbone'&&tilePattern!=='offset13'&&Math.abs(degrees)<0.001);
+  $('angle45').classList.toggle('active',tilePattern!=='herringbone'&&tilePattern!=='offset13'&&Math.abs(degrees-45)<0.001);
+  $('offset13Mode').classList.toggle('active',tilePattern==='offset13');
+}
+function setTileAngle(degrees){
+  if(!Number.isFinite(degrees))return say('Введи корректный угол.');
+  tilePattern='grid';$('herringboneMode').classList.remove('active');$('offset13Mode').classList.remove('active');$('herringboneRotate').disabled=true;
+  if(tileLayout&&tileLayout.pattern==='herringbone')tileLayout=null;
+  $('tileAngle').value=degrees;tileAngle=degrees;updateTileModeButtons(degrees);
+  if(!rooms.length)return say('Сначала создай помещение.');
+  if(!rooms.some(x=>x.id===selected.id&&selected.type==='room'))selected={type:'room',id:rooms[0].id};
+  runTileOptimizer();
+}
+function runTileOptimizer(){
+  const r=rooms.find(x=>x.id===selected.id&&selected.type==='room')||(tilePattern==='herringbone'?rooms[0]:null);
+  if(!r)return say('Сначала выбери помещение.');
+  if(tilePattern==='herringbone')selected={type:'room',id:r.id};
+  const baseTw=Number($('tileW').value),baseTh=Number($('tileH').value),joint=Number($('tileJoint').value),angle=tilePattern==='herringbone'?0:Number($('tileAngle').value);
+  if(!(baseTw>0&&baseTh>0&&joint>=0&&Number.isFinite(angle)))return say('Проверь размеры плитки, шов и угол.');
+  if(tilePattern==='offset13'){
+    const ids=connectedRoomIds(r.id);
+    const vertical=tileOrientation==='vertical';
+    const longSide=Math.max(baseTw,baseTh),shortSide=Math.min(baseTw,baseTh);
+    const tw=vertical?shortSide:longSide,th=vertical?longSide:shortSide;
+    tileLayout={pattern:'offset13',roomId:r.id,roomIds:ids,originX:0,originY:0,tiles:[],tw,th,baseTw,baseTh,tileOrientation,joint,ax:{offset:0},ay:{offset:0},angle:0,offsetX:0,offsetY:0,roomOffsets:{}};
+    $('tileAngle').value=0;tileAngle=0;updateTileModeButtons(0);
+    $('offset13Mode').classList.add('active');
+    refreshTileLayout();render();
+    say(`Построена раскладка со смещением 1/3 для плитки ${baseTw} × ${baseTh} мм. Рисунок повторяется через три ряда; поле можно смещать пальцем.`);
+    return;
+  }
+  if(tilePattern==='herringbone'){
+    const ids=connectedRoomIds(r.id);
+    tileLayout={pattern:'herringbone',roomId:r.id,roomIds:ids,originX:0,originY:0,tiles:[],tw:baseTw,th:baseTh,baseTw,baseTh,tileOrientation:'horizontal',joint,ax:{offset:0},ay:{offset:0},angle:0,offsetX:0,offsetY:0,screenOffsetX:0,screenOffsetY:0,herringboneRotation:0,roomOffsets:{}};
+    $('tileAngle').value=0;updateTileModeButtons(0);
+    $('herringboneRotate').disabled=false;$('herringboneRotate').textContent='Поворот ёлочки: 0°';$('herringboneRotate').classList.remove('active');
+    refreshTileLayout();render();
+    say(`Построена универсальная ёлочка для плитки ${baseTw} × ${baseTh} мм. Размер плитки не меняется; поле можно смещать и поворачивать на 90°.`);
+    return;
+  }
+  // Не ограничиваем формат плитки соотношением 2:1 в прямой/диагональной раскладке.
+  const vertical=Math.abs(angle)<0.001&&tileOrientation==='vertical';
+  const tw=vertical?baseTh:baseTw,th=vertical?baseTw:baseTh;
+  const ids=connectedRoomIds(r.id),co=Math.cos(angle*Math.PI/180),si=Math.sin(angle*Math.PI/180),all=[];
+  ids.forEach(id=>{const room=rooms.find(x=>x.id===id);if(room)points(room).forEach(p=>all.push({u:p.x*co+p.y*si,v:-p.x*si+p.y*co}));});
+  if(!all.length)return say('Не найдена геометрия выбранного помещения.');
+  const W=(Math.max(...all.map(p=>p.u))-Math.min(...all.map(p=>p.u)))*10;
+  const H=(Math.max(...all.map(p=>p.v))-Math.min(...all.map(p=>p.v)))*10;
+  const xs=optimizeAxisCandidates(W,tw,joint,7),ys=optimizeAxisCandidates(H,th,joint,7);
+  if(!xs.length||!ys.length)return say('Не удалось рассчитать раскладку для этих размеров.');
+  const combos=[];
+  xs.forEach(x=>ys.forEach(y=>combos.push({x,y,quality:variantQuality(x,y)})));
+  combos.sort((a,b)=>b.quality.score-a.quality.score);
+  const chosen=combos[0];
+  tileLayout={pattern:tilePattern,roomId:r.id,roomIds:ids,originX:0,originY:0,tiles:[],tw,th,baseTw,baseTh,tileOrientation,joint,ax:{offset:chosen.x.offset},ay:{offset:chosen.y.offset},angle,offsetX:0,offsetY:0,herringboneRotation:0,roomOffsets:{}};
+  $('tileAngle').value=angle;updateTileModeButtons(angle);
+  refreshTileLayout();render();
+  say(`Раскладка построена для ${ids.length} связанных помещений. Положение сетки можно подстроить пальцем.`);
+}
+$('offset13Mode').onclick=()=>{
+  tilePattern='offset13';
+  $('offset13Mode').classList.add('active');
+  $('herringboneMode').classList.remove('active');
+  $('herringboneRotate').disabled=true;
+  $('herringboneRotate').classList.remove('active');
+  tileAngle=0;$('tileAngle').value=0;updateTileModeButtons(0);
+  tileLayout=null;
+  if(!rooms.length)return say('Сначала создай помещение.');
+  if(!rooms.some(x=>x.id===selected.id&&selected.type==='room'))selected={type:'room',id:rooms[0].id};
+  runTileOptimizer();
+};
+$('herringboneRotate').onclick=()=>{
+  if(!tileLayout||tileLayout.pattern!=='herringbone')return say('Сначала включи классическую ёлочку.');
+  tileLayout.herringboneRotation=tileLayout.herringboneRotation===90?0:90;
+  const degrees=tileLayout.herringboneRotation;
+  $('herringboneRotate').textContent=`Поворот ёлочки: ${degrees}°`;
+  $('herringboneRotate').classList.toggle('active',degrees===90);
+  refreshTileLayout();render();
+  say(degrees===90?'Классическая ёлочка повёрнута на 90°. Геометрия плиток и угловые подрезки сохранены.':'Возвращено исходное направление классической ёлочки.');
+};
+$('herringboneMode').onclick=()=>{
+  tilePattern='herringbone';
+  $('herringboneMode').classList.add('active');
+  $('offset13Mode').classList.remove('active');
+  $('herringboneRotate').disabled=false;
+  $('herringboneRotate').textContent='Поворот ёлочки: 0°';
+  $('herringboneRotate').classList.remove('active');
+  tileAngle=0;$('tileAngle').value=0;updateTileModeButtons(0);
+  tileLayout=null;
+  if(!rooms.length)return say('Сначала создай помещение.');
+  if(!rooms.some(x=>x.id===selected.id&&selected.type==='room'))selected={type:'room',id:rooms[0].id};
+  say('Выбрана классическая ёлочка. Строю раскладку…');
+  runTileOptimizer();
+};
+let tileAngle=45,tileOrientation='horizontal';
+$('herringboneMode').classList.toggle('active',tilePattern==='herringbone');
+$('offset13Mode').classList.toggle('active',tilePattern==='offset13');
+function updateTileOrientationButton(){
+  const label=`Ориентация: ${tileOrientation==='horizontal'?'горизонтально':'вертикально'}`;
+  $('tileOrientation').textContent=label;
+  $('offset13Orientation').textContent=label;
+  $('tileOrientation').classList.toggle('active',tileOrientation==='vertical');
+  $('offset13Orientation').classList.toggle('active',tileOrientation==='vertical');
+}
+function toggleTileOrientation(source){
+  tileOrientation=tileOrientation==='horizontal'?'vertical':'horizontal';
+  updateTileOrientationButton();
+  if(tileLayout&&tileLayout.pattern==='offset13'&&source==='offset'){
+    selected={type:'room',id:tileLayout.roomId};
+    runTileOptimizer();
+    return;
+  }
+  if(Math.abs(Number($('tileAngle').value))<0.001){
+    if(tileLayout){selected={type:'room',id:tileLayout.roomId};runTileOptimizer();}
+    else say(`Для прямой раскладки выбрана ориентация ${tileOrientation==='horizontal'?'горизонтальная':'вертикальная'}.`);
+  }else{
+    say('Ориентация плитки применяется в прямой раскладке 0°. Диагональный и произвольный углы не изменены.');
+  }
+}
+$('tileOrientation').onclick=()=>toggleTileOrientation('straight');
+$('offset13Orientation').onclick=()=>toggleTileOrientation('offset');
+updateTileOrientationButton();
+$('angle0').onclick=()=>setTileAngle(0);
+$('angle45').onclick=()=>setTileAngle(45);
+$('applyAngle').onclick=()=>setTileAngle(Number($('tileAngle').value));
+// Перестраиваем текущую раскладку сразу при изменении значения шва.
+$('tileJoint').addEventListener('input',()=>{
+  const joint=Number($('tileJoint').value);
+  if(!tileLayout||!Number.isFinite(joint)||joint<0)return;
+  tileLayout.joint=joint;
+  refreshTileLayout();
+  render();
+});
+updateTileModeButtons(tileAngle);
+// Start in the room editor; the tile tools appear only after the user finishes this stage.
+showStage('rooms');
+function centerCurrentTile(){if(!tileLayout)return say('Сначала выбери режим раскладки.');if(tileLayout.pattern==='herringbone'){tileLayout.offsetX=0;tileLayout.offsetY=0;tileLayout.screenOffsetX=0;tileLayout.screenOffsetY=0;}else{tileLayout.ax.offset=0;tileLayout.ay.offset=0;tileLayout.offsetX=0;tileLayout.offsetY=0;}refreshTileLayout();render();say('Раскладка возвращена в исходное положение.');}
+function clearCurrentTile(){tileLayout=null;$('tileInfo').textContent='Раскладка скрыта. Геометрия комнат не изменена.';render();say('Предпросмотр раскладки убран.');}
+['centerTile0','centerTile45','centerTileOffset','centerTileHerringbone'].forEach(id=>$(id).onclick=centerCurrentTile);
+['clearTile0','clearTile45','clearTileOffset','clearTileHerringbone'].forEach(id=>$(id).onclick=clearCurrentTile);
+$('zoomIn').onclick=()=>zoomAt(.8);$('zoomOut').onclick=()=>zoomAt(1.25);$('fit').onclick=()=>{let bs=rooms.map(bounds),minX=Math.min(...bs.map(b=>b.x)),minY=Math.min(...bs.map(b=>b.y)),maxX=Math.max(...bs.map(b=>b.x+b.w)),maxY=Math.max(...bs.map(b=>b.y+b.h)),w=maxX-minX,h=maxY-minY;if(w>0&&h>0){let sc=Math.min(850/w,560/h),vw=1000/sc,vh=680/sc;putVB({x:minX-(vw-w)/2,y:minY-(vh-h)/2,w:vw,h:vh})}};
+render();
+})();
+</script></body></html>
